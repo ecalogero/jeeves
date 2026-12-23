@@ -57,6 +57,7 @@ export default function App() {
   // Auth & Calendar
   const [user, setUser] = useState<User | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
   const [isCalendarSynced, setIsCalendarSynced] = useState(false);
 
   // Weather state
@@ -203,6 +204,7 @@ export default function App() {
 
   const handleLogin = async () => {
     setIsLoggingIn(true);
+    setSignInError(null);
     try {
       const res = await googleSignIn();
       if (res) {
@@ -215,8 +217,18 @@ export default function App() {
           setIsCalendarSynced(true);
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Google Sign-in failed:', err);
+      const code = err?.code ?? '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        // User dismissed — no message needed
+      } else if (code === 'auth/api-key-expired' || code === 'auth/invalid-api-key') {
+        setSignInError('Sign-in unavailable — configuration error. Please contact support.');
+      } else if (code === 'auth/network-request-failed') {
+        setSignInError('Sign-in failed — check your internet connection and try again.');
+      } else {
+        setSignInError('Sign-in failed. Please try again.');
+      }
     } finally {
       setIsLoggingIn(false);
     }
@@ -393,6 +405,7 @@ export default function App() {
         onLogin={handleLogin}
         onLogout={handleLogout}
         isLoggingIn={isLoggingIn}
+        signInError={signInError}
         trainingIterations={preferences.feedbackCount}
       />
 
