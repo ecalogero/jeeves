@@ -336,7 +336,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end space-x-1.5">
                   <button
                     onClick={() => handleOpenEdit(item)}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors"
+                    className="p-2.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors"
                     title="Edit item"
                     aria-label={`Edit ${item.name}`}
                   >
@@ -344,7 +344,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                   </button>
                   <button
                     onClick={() => onDeleteItem(item.id)}
-                    className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
+                    className="p-2.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
                     title="Delete item"
                     aria-label={`Delete ${item.name}`}
                   >

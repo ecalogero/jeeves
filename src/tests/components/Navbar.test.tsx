@@ -109,13 +109,10 @@ describe('Issue #9 – Logout button touch target size', () => {
     } as any;
     render(<Navbar {...baseProps} user={mockUser} />);
     const logoutBtn = screen.getByRole('button', { name: /disconnect google calendar/i });
-    const style = window.getComputedStyle(logoutBtn);
-    // Check padding is at least 10px (p-2.5 / 10px each side → 44px target)
-    // Currently fails: button uses p-1 (4px each side → ~22px effective)
-    const paddingTop = parseInt(style.paddingTop || '0');
-    const paddingLeft = parseInt(style.paddingLeft || '0');
-    expect(paddingTop).toBeGreaterThanOrEqual(10);
-    expect(paddingLeft).toBeGreaterThanOrEqual(10);
+    // Tailwind CSS is not processed by jsdom, so we check the class name.
+    // p-2.5 (10px each side) is the minimum for a 44px touch target.
+    // Currently fails: button uses p-1 (4px each side → ~22px effective).
+    expect(logoutBtn.className).toMatch(/p-2\.5|p-3|p-4/);
   });
 });
 

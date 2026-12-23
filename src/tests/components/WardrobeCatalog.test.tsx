@@ -124,23 +124,16 @@ describe('Issue #9 – Edit and delete button touch targets', () => {
   it('edit button has sufficient padding for a 44px touch target', () => {
     render(<WardrobeCatalog {...baseProps} />);
     const editBtn = screen.getAllByRole('button', { name: /edit/i })[0];
-    const style = window.getComputedStyle(editBtn);
-    // Currently fails: buttons use p-1.5 (6px each side → ~24px)
-    // Target: p-2.5 (10px each side → ~44px)
-    const paddingTop = parseInt(style.paddingTop || '0');
-    const paddingLeft = parseInt(style.paddingLeft || '0');
-    expect(paddingTop).toBeGreaterThanOrEqual(10);
-    expect(paddingLeft).toBeGreaterThanOrEqual(10);
+    // Tailwind CSS is not applied in jsdom, so we check the class name.
+    // p-2.5 (10px each side) is minimum for a 44px touch target.
+    // Currently fails: buttons use p-1.5 (6px each side → ~24px).
+    expect(editBtn.className).toMatch(/p-2\.5|p-3|p-4/);
   });
 
   it('delete button has sufficient padding for a 44px touch target', () => {
     render(<WardrobeCatalog {...baseProps} />);
     const deleteBtn = screen.getAllByRole('button', { name: /delete/i })[0];
-    const style = window.getComputedStyle(deleteBtn);
-    const paddingTop = parseInt(style.paddingTop || '0');
-    const paddingLeft = parseInt(style.paddingLeft || '0');
-    expect(paddingTop).toBeGreaterThanOrEqual(10);
-    expect(paddingLeft).toBeGreaterThanOrEqual(10);
+    expect(deleteBtn.className).toMatch(/p-2\.5|p-3|p-4/);
   });
 });
 

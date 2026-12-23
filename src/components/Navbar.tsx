@@ -138,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={onLogout}
                   title="Disconnect Google Calendar"
                   aria-label="Disconnect Google Calendar"
-                  className="text-slate-400 hover:text-rose-400 p-1 transition-colors"
+                  className="text-slate-400 hover:text-rose-400 p-2.5 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
