@@ -45,6 +45,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden md:flex items-center space-x-1" aria-label="Main Navigation">
             <button
               onClick={() => setActiveTab('stylist')}
+              aria-current={activeTab === 'stylist' ? 'page' : undefined}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === 'stylist'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
@@ -57,6 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => setActiveTab('wardrobe')}
+              aria-current={activeTab === 'wardrobe' ? 'page' : undefined}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === 'wardrobe'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
@@ -72,6 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => setActiveTab('shopper')}
+              aria-current={activeTab === 'shopper' ? 'page' : undefined}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === 'shopper'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
@@ -87,6 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => setActiveTab('commute')}
+              aria-current={activeTab === 'commute' ? 'page' : undefined}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === 'commute'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
@@ -99,6 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => setActiveTab('trainer')}
+              aria-current={activeTab === 'trainer' ? 'page' : undefined}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 activeTab === 'trainer'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
@@ -173,6 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex md:hidden items-center justify-around py-2.5 border-t border-slate-800 text-xs">
           <button
             onClick={() => setActiveTab('stylist')}
+            aria-current={activeTab === 'stylist' ? 'page' : undefined}
             className={`flex flex-col items-center py-1 px-1.5 rounded ${
               activeTab === 'stylist' ? 'text-amber-400 font-bold' : 'text-slate-400'
             }`}
@@ -182,6 +188,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('wardrobe')}
+            aria-current={activeTab === 'wardrobe' ? 'page' : undefined}
             className={`flex flex-col items-center py-1 px-1.5 rounded ${
               activeTab === 'wardrobe' ? 'text-amber-400 font-bold' : 'text-slate-400'
             }`}
@@ -191,6 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('shopper')}
+            aria-current={activeTab === 'shopper' ? 'page' : undefined}
             className={`flex flex-col items-center py-1 px-1.5 rounded ${
               activeTab === 'shopper' ? 'text-amber-400 font-bold' : 'text-slate-400'
             }`}
@@ -200,6 +208,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('commute')}
+            aria-current={activeTab === 'commute' ? 'page' : undefined}
             className={`flex flex-col items-center py-1 px-1.5 rounded ${
               activeTab === 'commute' ? 'text-amber-400 font-bold' : 'text-slate-400'
             }`}
@@ -209,12 +218,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('trainer')}
+            aria-current={activeTab === 'trainer' ? 'page' : undefined}
             className={`flex flex-col items-center py-1 px-1.5 rounded ${
               activeTab === 'trainer' ? 'text-amber-400 font-bold' : 'text-slate-400'
             }`}
           >
             <Sliders className="w-4 h-4 mb-1" />
-            <span>Train</span>
+            <span>Prefs</span>
           </button>
         </div>
       </div>
