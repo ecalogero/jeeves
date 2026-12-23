@@ -205,7 +205,10 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
   onOpenSendDirections,
   googleMapsApiKey,
 }) => {
-  const [homeOrigin, setHomeOrigin] = useState(commute.origin || 'Kensington High St, London');
+  const ORIGIN_STORAGE_KEY = 'sartorial_commute_origin';
+  const [homeOrigin, setHomeOrigin] = useState(
+    () => localStorage.getItem(ORIGIN_STORAGE_KEY) || commute.origin || 'Kensington High St, London'
+  );
   const [isEditingOrigin, setIsEditingOrigin] = useState(false);
   const [originInput, setOriginInput] = useState(homeOrigin);
   const [tflStatuses, setTflStatuses] = useState<TfLDisruption[]>([]);
@@ -343,6 +346,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
     e.preventDefault();
     if (!originInput.trim()) return;
     setHomeOrigin(originInput);
+    localStorage.setItem(ORIGIN_STORAGE_KEY, originInput);
     setIsEditingOrigin(false);
   };
 
