@@ -770,7 +770,8 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <div className="relative">
+              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1" tabIndex={0}>
               {tflStatuses.map(line => (
                 <div
                   key={line.lineId}
@@ -800,6 +801,9 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
                   )}
                 </div>
               ))}
+              </div>
+              {/* Bottom fade to indicate more scrollable content */}
+              <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-white to-transparent pointer-events-none" aria-hidden="true" />
             </div>
           </div>
         </div>
