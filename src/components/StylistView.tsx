@@ -150,16 +150,18 @@ export const StylistView: React.FC<StylistViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Banner: Training Feedback Toast */}
-      {trainedFeedbackMessage && (
-        <div className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{trainedFeedbackMessage}</span>
+      {/* Top Banner: Training Feedback Toast – aria-live region always present */}
+      <div aria-live="polite" aria-atomic="true">
+        {trainedFeedbackMessage && (
+          <div className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700">
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              <span>{trainedFeedbackMessage}</span>
+            </div>
+            <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
           </div>
-          <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* View Switcher: Weekly Fashion Calendar vs Day Focus vs Trip Packing */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
