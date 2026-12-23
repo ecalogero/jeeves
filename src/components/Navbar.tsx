@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Calendar, Layers, Navigation, Sliders, LogIn, LogOut, CheckCircle2, ShoppingBag } from 'lucide-react';
+import { Sparkles, Shirt, Layers, Navigation, Sliders, LogIn, LogOut, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { User } from 'firebase/auth';
 
 interface NavbarProps {
@@ -51,7 +51,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              <Calendar className="w-4 h-4" />
+              <Shirt className="w-4 h-4" />
               <span>Stylist</span>
             </button>
 
