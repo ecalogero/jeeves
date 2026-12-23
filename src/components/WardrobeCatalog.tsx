@@ -304,7 +304,8 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                     <span
                       className="w-3 h-3 rounded-full border border-slate-300 shrink-0"
                       style={{ backgroundColor: item.colorHex }}
-                      title={item.color}
+                      aria-label={item.color}
+                      role="img"
                     />
                     <span className="text-xs text-slate-600 truncate">{item.color}</span>
                     <span className="text-slate-300">&bull;</span>
