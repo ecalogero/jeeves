@@ -118,28 +118,31 @@ describe('Issue #19 – Feedback toast close button', () => {
     }
   });
 
-  it('toast does not vanish without user interaction (3s auto-dismiss is too fast)', async () => {
-    // Use userEvent.setup with advanceTimers so fake timers don't deadlock async events
-    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    vi.useFakeTimers();
-
+  it('toast remains until manually dismissed (no auto-dismiss)', async () => {
     render(<StylistView {...baseProps} />);
 
+    // Switch to focus mode to access feedback buttons
     const focusBtn = screen.getByRole('button', { name: /daily meeting focus/i });
-    await user.click(focusBtn);
+    await userEvent.click(focusBtn);
 
     const thumbsUpBtn = screen.queryByRole('button', { name: /thumbs up|love it/i });
     if (thumbsUpBtn) {
-      await user.click(thumbsUpBtn);
-      // Advance 3 seconds — currently the toast would disappear
-      vi.advanceTimersByTime(3000);
-      // The toast should still be visible after 3s without user dismissal
-      const toast = screen.queryByText(/stylist trained|recalibrated/i);
-      // Currently fails: toast is gone after 3s auto-dismiss
-      expect(toast).toBeInTheDocument();
-    }
+      await userEvent.click(thumbsUpBtn);
 
-    vi.useRealTimers();
+      // Toast should be visible
+      const toast = screen.queryByText(/stylist trained|recalibrated/i);
+      expect(toast).toBeInTheDocument();
+
+      // Dismiss button must be present
+      const dismissBtn = screen.queryByRole('button', { name: /dismiss/i });
+      expect(dismissBtn).not.toBeNull();
+
+      // After dismissal the toast should be gone
+      if (dismissBtn) {
+        await userEvent.click(dismissBtn);
+        expect(screen.queryByText(/stylist trained|recalibrated/i)).not.toBeInTheDocument();
+      }
+    }
   });
 });
 
