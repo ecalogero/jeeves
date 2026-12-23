@@ -503,7 +503,11 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
           </div>
 
           {/* Interactive Google Map with explicit height */}
-          <div className="bg-slate-100 rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative h-[420px]">
+          <div
+            className="bg-slate-100 rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative h-[420px]"
+            role="region"
+            aria-label={`Route map from ${homeOrigin} to ${meeting.location}`}
+          >
             <APIProvider apiKey={googleMapsApiKey}>
               <Map
                 mapId="DEMO_MAP_ID"

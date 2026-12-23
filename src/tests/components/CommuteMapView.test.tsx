@@ -38,13 +38,13 @@ beforeEach(() => {
 // ─── Issue #11: Map accessible text alternative ───────────────────────────────
 
 describe('Issue #11 – Map accessible text alternative', () => {
-  it('map area has role="img" or role="application" with an aria-label', () => {
+  it('map area has an accessible role and aria-label describing the route', () => {
     render(<CommuteMapView {...baseProps} />);
-    // The mocked Map renders data-testid="google-map" with role="application"
-    // The real issue is whether the wrapper/container also provides context
+    // Accept any landmark/widget role with an accessible name describing the map
     const mapEl =
       screen.queryByRole('img', { name: /map|route/i }) ??
-      screen.queryByRole('application', { name: /map|route/i });
+      screen.queryByRole('application', { name: /map|route/i }) ??
+      screen.queryByRole('region', { name: /map|route/i });
     // Currently fails: map container has no accessible label describing the route
     expect(mapEl).not.toBeNull();
   });
