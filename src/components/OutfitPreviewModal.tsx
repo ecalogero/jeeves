@@ -313,7 +313,7 @@ export const OutfitPreviewModal: React.FC<OutfitPreviewModalProps> = ({
                     <p className="text-[11px] font-bold text-slate-900 leading-tight truncate max-w-[110px]">
                       {item.name}
                     </p>
-                    <p className="text-[9px] text-slate-500">{item.color}</p>
+                    <p className="text-[11px] text-slate-500">{item.color}</p>
                   </div>
                 </div>
               ))}

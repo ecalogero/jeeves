@@ -331,7 +331,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
                         {mDay} &bull; {mTime}
                       </span>
                       <span
-                        className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                           isSelected
                             ? 'bg-slate-800 text-amber-300 border border-slate-700'
                             : 'bg-slate-100 text-slate-600'
@@ -509,7 +509,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
 
                       {/* Items in Outfit */}
                       <div className="p-6 space-y-3 flex-1">
-                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                           Ensemble Pieces ({outfit.items.length})
                         </h4>
 
