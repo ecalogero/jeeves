@@ -52,6 +52,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
   const [rainFilterOnly, setRainFilterOnly] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<WardrobeItem | null>(null);
+  const [itemPendingDelete, setItemPendingDelete] = useState<WardrobeItem | null>(null);
 
   // Form State for modal
   const [formData, setFormData] = useState<Partial<WardrobeItem>>({
@@ -343,7 +344,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => onDeleteItem(item.id)}
+                    onClick={() => setItemPendingDelete(item)}
                     className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
                     title="Delete item"
                     aria-label={`Delete ${item.name}`}
@@ -354,6 +355,43 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {itemPendingDelete && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+          aria-describedby="delete-confirm-desc"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 p-6 space-y-4">
+            <h3 id="delete-confirm-title" className="font-serif font-bold text-slate-900 text-base">
+              Remove from wardrobe?
+            </h3>
+            <p id="delete-confirm-desc" className="text-sm text-slate-600">
+              <strong>{itemPendingDelete.name}</strong> will be permanently removed. This cannot be undone.
+            </p>
+            <div className="flex items-center justify-end space-x-2 pt-2">
+              <button
+                onClick={() => setItemPendingDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  onDeleteItem(itemPendingDelete.id);
+                  setItemPendingDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
