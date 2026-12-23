@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Layers,
 } from 'lucide-react';
-import { OutfitSuggestion, Meeting } from '../types';
+import { OutfitSuggestion, Meeting, FORMALITY_LABELS } from '../types';
 
 interface OutfitPreviewModalProps {
   isOpen: boolean;
@@ -275,7 +275,7 @@ export const OutfitPreviewModal: React.FC<OutfitPreviewModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-400 truncate max-w-sm">
-                {outfit.title} &bull; {outfit.items.length} garments curated for {meeting?.formality.replace('_', ' ') || 'today'}
+                {outfit.title} &bull; {outfit.items.length} garments curated for {(meeting ? FORMALITY_LABELS[meeting.formality] : 'today')}
               </p>
             </div>
           </div>

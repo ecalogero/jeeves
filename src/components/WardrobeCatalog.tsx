@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Search, Filter, Star, Trash2, Edit3, X, Check, Shirt, ShieldCheck, Thermometer } from 'lucide-react';
-import { WardrobeItem, Category, Formality, WeatherTag } from '../types';
+import { WardrobeItem, Category, Formality, WeatherTag, FORMALITY_LABELS } from '../types';
 
 interface WardrobeCatalogProps {
   wardrobe: WardrobeItem[];
@@ -267,7 +267,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 {/* Formality Tag Overlay */}
                 <div className="absolute top-2.5 left-2.5">
                   <span className="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-slate-900/80 text-white backdrop-blur-sm shadow-sm">
-                    {item.formality.replace('_', ' ')}
+                    {FORMALITY_LABELS[item.formality]}
                   </span>
                 </div>
 
