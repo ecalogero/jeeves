@@ -311,7 +311,9 @@ export const StylistView: React.FC<StylistViewProps> = ({
             </div>
 
             {/* Carousel pills */}
-            <div className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none">
+            <div className="relative">
+              <div className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none">
+
               {meetings.map((m) => {
                 const isSelected = m.id === selectedMeeting.id;
                 const mTime = new Date(m.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -347,6 +349,9 @@ export const StylistView: React.FC<StylistViewProps> = ({
                   </button>
                 );
               })}
+              </div>
+              {/* Right-edge fade to indicate more content */}
+              <div className="absolute right-0 inset-y-0 w-12 bg-gradient-to-l from-white to-transparent pointer-events-none" aria-hidden="true" />
             </div>
           </section>
 
