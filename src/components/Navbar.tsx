@@ -30,7 +30,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Title */}
-          <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('stylist')}>
+          <button
+            onClick={() => setActiveTab('stylist')}
+            aria-label="Jeeves – go to stylist"
+            className="flex items-center space-x-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg"
+          >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 flex items-center justify-center shadow-md shadow-amber-900/30">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
@@ -39,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Jeeves
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Nav Tabs */}
           <nav className="hidden md:flex items-center space-x-1" aria-label="Main Navigation">
