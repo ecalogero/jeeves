@@ -659,8 +659,10 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
                   </div>
                 ))
               ) : (
-                <div className="py-4 text-center text-xs text-slate-500">
-                  Calculating transit steps...
+                <div className="space-y-2 animate-pulse" aria-label="Loading transit steps" aria-busy="true">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className="h-10 bg-slate-200 rounded-xl w-full" />
+                  ))}
                 </div>
               )}
             </div>
@@ -771,6 +773,13 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
             </div>
 
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+              {isLoadingTfl && tflStatuses.length === 0 && (
+                <div className="space-y-2 animate-pulse" aria-label="Loading TfL status" aria-busy="true">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="h-10 bg-slate-200 rounded-xl w-full" />
+                  ))}
+                </div>
+              )}
               {tflStatuses.map(line => (
                 <div
                   key={line.lineId}

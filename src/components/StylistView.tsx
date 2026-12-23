@@ -436,7 +436,11 @@ export const StylistView: React.FC<StylistViewProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="py-4 text-center text-xs text-slate-400">Loading live weather forecast...</div>
+                  <div className="space-y-3 animate-pulse" aria-label="Loading weather forecast" aria-busy="true">
+                    <div className="h-10 bg-slate-700/40 rounded-xl w-3/4" />
+                    <div className="h-4 bg-slate-700/40 rounded w-full" />
+                    <div className="h-4 bg-slate-700/40 rounded w-2/3" />
+                  </div>
                 )}
               </div>
             </div>
