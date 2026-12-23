@@ -30,6 +30,18 @@ export default function App() {
   // Navigation
   const [activeTab, setActiveTab] = useState<'stylist' | 'wardrobe' | 'shopper' | 'commute' | 'trainer'>('stylist');
 
+  // First-run onboarding banner (shown when no saved wardrobe exists)
+  const [showOnboardingBanner, setShowOnboardingBanner] = useState<boolean>(() => {
+    const hasOwnData = localStorage.getItem('sartorial_wardrobe') !== null;
+    const dismissed = localStorage.getItem('sartorial_onboarded') === 'true';
+    return !hasOwnData && !dismissed;
+  });
+
+  const handleDismissOnboarding = () => {
+    setShowOnboardingBanner(false);
+    localStorage.setItem('sartorial_onboarded', 'true');
+  };
+
   // Wardrobe state
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>(() => {
     const saved = localStorage.getItem('sartorial_wardrobe');
@@ -394,6 +406,23 @@ export default function App() {
           onOpenDirections={() => setIsSendDirectionsModalOpen(true)}
           onDismiss={() => setIsAlertDismissed(true)}
         />
+      )}
+
+      {/* First-run onboarding banner */}
+      {showOnboardingBanner && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 flex items-center justify-between gap-4 text-sm">
+          <div className="flex items-center gap-2 text-amber-900">
+            <span className="font-semibold">Welcome to Jeeves!</span>
+            <span className="text-amber-800">You're viewing sample data. Add your own wardrobe items or sign in to get personalised outfit suggestions.</span>
+          </div>
+          <button
+            onClick={handleDismissOnboarding}
+            aria-label="Got it – dismiss onboarding banner"
+            className="shrink-0 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white px-3 py-1.5 rounded-lg transition-colors"
+          >
+            Got it
+          </button>
+        </div>
       )}
 
       {/* Main Navbar */}
