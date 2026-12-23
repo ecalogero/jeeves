@@ -340,7 +340,17 @@ export const StylistView: React.FC<StylistViewProps> = ({
                         {m.formality.replace('_', ' ')}
                       </span>
                     </div>
-                    <h3 className="font-serif font-bold text-sm truncate">{m.title}</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-serif font-bold text-sm truncate">{m.title}</h3>
+                      {m.source === 'google_calendar' && (
+                        <span
+                          className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${isSelected ? 'bg-blue-900/40 text-blue-300 border-blue-700/40' : 'bg-blue-50 text-blue-700 border-blue-200'}`}
+                          aria-label="from Google Calendar"
+                        >
+                          <CalendarIcon className="w-3 h-3 inline" aria-hidden="true" /> Cal
+                        </span>
+                      )}
+                    </div>
                     <p className={`text-xs truncate mt-0.5 ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
                       {m.location}
                     </p>

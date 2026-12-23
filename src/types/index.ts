@@ -50,6 +50,7 @@ export interface Meeting {
   attendeesCount?: number;
   isVirtual?: boolean;
   activityType?: 'gym' | 'golf' | 'celebration' | 'business' | 'casual' | 'travel';
+  source?: 'google_calendar' | 'ical' | 'manual' | 'seed';
 }
 
 export interface OutfitSuggestion {
