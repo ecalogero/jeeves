@@ -599,10 +599,10 @@ export const StylistView: React.FC<StylistViewProps> = ({
                             type="button"
                             onClick={() => handleOpenPreview(outfit)}
                             className="w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white flex items-center justify-center space-x-2 active:scale-[0.98] cursor-pointer"
-                            title="Take a photo with your camera and let Nano Banana generate a photorealistic preview of you wearing this outfit"
+                            aria-label="AI Try-On: Preview this outfit on you using your camera"
                           >
                             <Camera className="w-3.5 h-3.5 text-amber-200" />
-                            <span>Preview on You (Nano Banana)</span>
+                            <span>AI Try-On: Preview This Outfit</span>
                           </button>
 
                           {/* Wear this button */}
