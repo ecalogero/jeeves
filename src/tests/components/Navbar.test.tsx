@@ -109,13 +109,9 @@ describe('Issue #9 – Logout button touch target size', () => {
     } as any;
     render(<Navbar {...baseProps} user={mockUser} />);
     const logoutBtn = screen.getByRole('button', { name: /disconnect google calendar/i });
-    const style = window.getComputedStyle(logoutBtn);
-    // Check padding is at least 10px (p-2.5 / 10px each side → 44px target)
-    // Currently fails: button uses p-1 (4px each side → ~22px effective)
-    const paddingTop = parseInt(style.paddingTop || '0');
-    const paddingLeft = parseInt(style.paddingLeft || '0');
-    expect(paddingTop).toBeGreaterThanOrEqual(10);
-    expect(paddingLeft).toBeGreaterThanOrEqual(10);
+    // jsdom doesn't apply Tailwind, check className instead
+    // p-2.5 (10px each side) or larger ensures ~44px touch target
+    expect(logoutBtn.className).toMatch(/p-2\.5|p-3|p-4/);
   });
 });
 
@@ -171,7 +167,7 @@ describe('Issue #21 – Mobile Preferences tab should not say "Train"', () => {
   it('mobile Preferences tab has a label that communicates style preferences', () => {
     render(<Navbar {...baseProps} />);
     // Should find "Prefs", "Preferences", or "Style" — but NOT "Train"
-    const prefsLabel = screen.queryByText(/prefs|preferences|style/i);
-    expect(prefsLabel).toBeInTheDocument();
+    const prefsLabels = screen.queryAllByText(/prefs|preferences|style/i);
+    expect(prefsLabels.length).toBeGreaterThan(0);
   });
 });
