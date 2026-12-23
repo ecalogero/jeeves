@@ -399,6 +399,8 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               <button
                 key={option.mode}
                 onClick={() => handleSelectMode(option.mode)}
+                aria-pressed={isSelected}
+                aria-label={`${option.label} – ${option.fare.formatted}`}
                 className={`p-3 rounded-xl border text-left transition-all relative ${
                   isSelected
                     ? 'border-amber-600 bg-amber-50/60 shadow-sm ring-1 ring-amber-500'
