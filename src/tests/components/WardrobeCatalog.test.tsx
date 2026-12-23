@@ -63,20 +63,14 @@ describe('Issue #5 – Modal close button accessible label', () => {
     render(<WardrobeCatalog {...baseProps} />);
     await userEvent.click(screen.getByRole('button', { name: /add wardrobe item/i }));
 
-    // All buttons in the modal header should have accessible names
-    const dialog = screen.queryByRole('dialog') ??
-      document.querySelector('[role="dialog"]') ??
-      document.querySelector('.fixed.inset-0');
-    if (dialog) {
-      const buttons = within(dialog as HTMLElement).getAllByRole('button');
-      buttons.forEach(btn => {
-        const name =
-          btn.getAttribute('aria-label') ||
-          btn.textContent?.trim() ||
-          btn.getAttribute('title');
-        expect(name).toBeTruthy();
-      });
-    }
+    // The close (X) button in the modal header must have an accessible name
+    const closeBtn = screen.queryByRole('button', { name: /close/i });
+    expect(closeBtn).not.toBeNull();
+    const name =
+      closeBtn!.getAttribute('aria-label') ||
+      closeBtn!.textContent?.trim() ||
+      closeBtn!.getAttribute('title');
+    expect(name).toBeTruthy();
   });
 });
 

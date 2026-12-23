@@ -367,9 +367,10 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
+                aria-label="Close"
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
