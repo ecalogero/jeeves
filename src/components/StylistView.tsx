@@ -510,7 +510,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
                       {/* Items in Outfit */}
                       <div className="p-6 space-y-3 flex-1">
                         <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                          Ensemble Pieces ({outfit.items.length})
+                          Ensemble Pieces
                         </h4>
 
                         <div className="grid grid-cols-2 gap-2.5">
