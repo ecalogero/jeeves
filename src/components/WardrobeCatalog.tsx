@@ -211,20 +211,24 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
       </div>
 
       {/* Category Pills */}
-      <div className="mt-4 flex items-center space-x-1.5 overflow-x-auto pb-2 scrollbar-none">
-        {CATEGORIES.map(cat => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-              selectedCategory === cat.id
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
+      <div className="mt-4 relative">
+        <div className="flex items-center space-x-1.5 overflow-x-auto pb-2 scrollbar-none">
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                selectedCategory === cat.id
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        {/* Right-edge fade to indicate more content */}
+        <div className="absolute right-0 inset-y-0 w-12 bg-gradient-to-l from-white to-transparent pointer-events-none" aria-hidden="true" />
       </div>
 
       {/* Wardrobe Grid */}
