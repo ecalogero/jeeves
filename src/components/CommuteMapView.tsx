@@ -670,6 +670,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
         {/* Right Column: Departure Clock & Live TfL Line Statuses */}
         <div className="space-y-4">
           {/* Departure Target Countdown Card with Fare Prominently Displayed */}
+          <div aria-live="polite" aria-atomic="true" aria-label="Departure schedule">
           <div className={`rounded-3xl p-6 text-white border shadow-md ${
             commute.minutesUntilDeparture <= 10
               ? 'bg-gradient-to-br from-rose-900 via-rose-800 to-slate-950 border-rose-700'
@@ -752,6 +753,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               <span>Send Me Directions &amp; Fare</span>
             </button>
           </div>
+          </div>{/* end aria-live countdown wrapper */}
 
           {/* Live TfL Status Board */}
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
