@@ -169,7 +169,8 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search wardrobe items"
             placeholder="Search items, fabrics, colors..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
