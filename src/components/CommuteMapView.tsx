@@ -406,7 +406,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
                 }`}
               >
                 {option.isRecommended && (
-                  <span className="absolute -top-2 right-2 text-[9px] font-bold uppercase px-1.5 py-0.2 bg-amber-600 text-white rounded-full tracking-wider shadow-xs">
+                  <span className="absolute -top-2 right-2 text-[11px] font-bold uppercase px-1.5 py-0.2 bg-amber-600 text-white rounded-full tracking-wider shadow-xs">
                     Fastest
                   </span>
                 )}
@@ -783,7 +783,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900">{line.lineName}</span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                         line.isDisrupted
                           ? 'bg-amber-200 text-amber-900'
                           : 'bg-emerald-100 text-emerald-800'

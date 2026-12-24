@@ -266,7 +266,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
 
                 {/* Formality Tag Overlay */}
                 <div className="absolute top-2.5 left-2.5">
-                  <span className="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-slate-900/80 text-white backdrop-blur-sm shadow-sm">
+                  <span className="text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-slate-900/80 text-white backdrop-blur-sm shadow-sm">
                     {item.formality.replace('_', ' ')}
                   </span>
                 </div>
@@ -316,7 +316,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                     {item.weatherTags.map(tag => (
                       <span
                         key={tag}
-                        className={`text-[9px] font-medium px-1.5 py-0.5 rounded ${
+                        className={`text-xs font-medium px-1.5 py-0.5 rounded ${
                           tag === 'rain_friendly'
                             ? 'bg-blue-50 text-blue-700 border border-blue-200'
                             : tag === 'cold'

@@ -166,7 +166,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                   </div>
 
                   {day.isToday && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950">
                       Today
                     </span>
                   )}
@@ -192,7 +192,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
               <div className="p-3.5 flex-1 flex flex-col justify-between space-y-3">
                 {/* Meetings in Day */}
                 <div>
-                  <span className="text-[9px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                  <span className="text-[11px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
                     Meetings ({day.meetings.length})
                   </span>
 
@@ -221,7 +221,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                         </div>
                       ))}
                       {day.meetings.length > 2 && (
-                        <p className="text-[9px] text-slate-400 text-center font-medium">
+                        <p className="text-[11px] text-slate-400 text-center font-medium">
                           +{day.meetings.length - 2} more meeting
                         </p>
                       )}
@@ -240,7 +240,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                       <span className="font-bold text-slate-900 truncate max-w-[100px]">
                         {outfit.title}
                       </span>
-                      <span className="font-mono text-[9px] text-amber-700 font-bold bg-amber-50 px-1 rounded">
+                      <span className="font-mono text-[11px] text-amber-700 font-bold bg-amber-50 px-1 rounded">
                         {outfit.score}%
                       </span>
                     </div>
@@ -256,7 +256,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                           {item.imageUrl ? (
                             <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[9px]">👔</div>
+                            <div className="w-full h-full flex items-center justify-center text-[11px]">👔</div>
                           )}
                           <div
                             className="absolute bottom-0.5 right-0.5 w-1.5 h-1.5 rounded-full border border-white"
@@ -266,7 +266,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                       ))}
                     </div>
 
-                    <p className="text-[9px] text-slate-500 truncate mt-1.5">
+                    <p className="text-[11px] text-slate-500 truncate mt-1.5">
                       {outfit.items.map(i => i.subcategory).join(' • ')}
                     </p>
                   </div>
@@ -298,7 +298,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                     value={outfit.id}
                     onClick={e => e.stopPropagation()}
                     onChange={(e) => onSwapOutfitForDay(day.dateKey, e.target.value)}
-                    className="text-[9px] bg-white border border-slate-200 rounded px-1 py-0.5 text-slate-700 max-w-[70px] truncate"
+                    className="text-[11px] bg-white border border-slate-200 rounded px-1 py-0.5 text-slate-700 max-w-[70px] truncate"
                     title="Swap outfit recommendation for this day"
                   >
                     {day.alternativeOutfits.map(alt => (
@@ -368,7 +368,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                         <span className="font-bold font-mono text-slate-900">
                           {new Date(m.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
                           {m.formality.replace('_', ' ')}
                         </span>
                       </div>
@@ -441,7 +441,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                         </div>
 
                         <div>
-                          <span className="text-[9px] uppercase font-bold text-slate-400 block">{item.category}</span>
+                          <span className="text-[11px] uppercase font-bold text-slate-400 block">{item.category}</span>
                           <p className="text-xs font-bold text-slate-900 truncate leading-tight">{item.name}</p>
                           <div className="flex items-center space-x-1.5 mt-1">
                             <span
