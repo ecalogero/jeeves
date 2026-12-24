@@ -171,7 +171,7 @@ describe('Issue #21 – Mobile Preferences tab should not say "Train"', () => {
   it('mobile Preferences tab has a label that communicates style preferences', () => {
     render(<Navbar {...baseProps} />);
     // Should find "Prefs", "Preferences", or "Style" — but NOT "Train"
-    const prefsLabel = screen.queryByText(/prefs|preferences|style/i);
-    expect(prefsLabel).toBeInTheDocument();
+    const prefsLabels = screen.queryAllByText(/prefs|preferences|style/i);
+    expect(prefsLabels.length).toBeGreaterThan(0);
   });
 });
