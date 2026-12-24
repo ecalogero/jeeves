@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Luggage,
   Plane,
+  X,
 } from 'lucide-react';
 import { Meeting, WeatherCondition, OutfitSuggestion, WardrobeItem, UserPreferences } from '../types';
 import { WeeklyCalendarView } from './WeeklyCalendarView';
@@ -72,6 +73,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
 
   const [selectedOutfitId, setSelectedOutfitId] = useState<string>(outfits[0]?.id || 'outfit-polished');
   const [trainedFeedbackMessage, setTrainedFeedbackMessage] = useState<string | null>(null);
+  const [tripBannerDismissed, setTripBannerDismissed] = useState(false);
   const [isAddMeetingModalOpen, setIsAddMeetingModalOpen] = useState(false);
   const [userSwappedOutfits, setUserSwappedOutfits] = useState<Record<string, string>>({});
   const [previewModalOutfit, setPreviewModalOutfit] = useState<OutfitSuggestion | null>(null);
@@ -121,7 +123,6 @@ export const StylistView: React.FC<StylistViewProps> = ({
   ) => {
     onTrainPreference({ type, itemColor });
     setTrainedFeedbackMessage(`Stylist trained: "${label}". Outfits recalibrated!`);
-    setTimeout(() => setTrainedFeedbackMessage(null), 3000);
   };
 
   const handleCreateMeeting = (e: React.FormEvent) => {
@@ -150,16 +151,27 @@ export const StylistView: React.FC<StylistViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Banner: Training Feedback Toast */}
-      {trainedFeedbackMessage && (
-        <div className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{trainedFeedbackMessage}</span>
+      {/* Top Banner: Training Feedback Toast (always-present aria-live region) */}
+      <div aria-live="polite" aria-atomic="true">
+        {trainedFeedbackMessage && (
+          <div role="status" className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700">
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
+              <span>{trainedFeedbackMessage}</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
+              <button
+                onClick={() => setTrainedFeedbackMessage(null)}
+                aria-label="Dismiss"
+                className="text-amber-300 hover:text-white p-1 rounded transition-colors"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* View Switcher: Weekly Fashion Calendar vs Day Focus vs Trip Packing */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
@@ -221,17 +233,6 @@ export const StylistView: React.FC<StylistViewProps> = ({
             </button>
           )}
 
-          {onOpenShopper && (
-            <button
-              onClick={onOpenShopper}
-              className="text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100/90 border border-amber-200/80 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 shadow-xs transition-colors"
-              title="Consult AI Personal Shopper for wardrobe gaps"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 text-amber-600" />
-              <span>Personal Shopper</span>
-            </button>
-          )}
-
           <button
             onClick={() => setIsAddMeetingModalOpen(true)}
             className="text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl flex items-center space-x-1.5 shadow-sm transition-all active:scale-95"
@@ -243,7 +244,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
       </div>
 
       {/* Upcoming Multi-Day Trip Notification Banner */}
-      {detectedMultiDayTrips.length > 0 && viewMode !== 'packing' && (
+      {detectedMultiDayTrips.length > 0 && viewMode !== 'packing' && !tripBannerDismissed && (
         <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 border border-emerald-600/40 rounded-3xl p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg animate-in fade-in">
           <div className="flex items-start sm:items-center space-x-3.5">
             <div className="w-10 h-10 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center flex-shrink-0 border border-amber-400/30">
@@ -268,13 +269,22 @@ export const StylistView: React.FC<StylistViewProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={() => setViewMode('packing')}
-            className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95 flex-shrink-0 self-start sm:self-auto"
-          >
-            <span>Open Packing Concierge</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0 self-start sm:self-auto">
+            <button
+              onClick={() => setViewMode('packing')}
+              className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95"
+            >
+              <span>Open Packing Concierge</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setTripBannerDismissed(true)}
+              aria-label="Dismiss trip notification"
+              className="text-slate-400 hover:text-white p-2 rounded-lg transition-colors"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
