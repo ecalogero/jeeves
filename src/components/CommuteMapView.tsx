@@ -764,9 +764,9 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
                 onClick={refreshTfL}
                 disabled={isLoadingTfl}
                 className="text-xs text-slate-400 hover:text-slate-700 p-1 rounded transition-colors"
-                title="Refresh TfL status"
+                aria-label="Refresh TfL status"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTfl ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTfl ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             </div>
 
