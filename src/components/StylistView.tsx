@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Luggage,
   Plane,
+  X,
 } from 'lucide-react';
 import { Meeting, WeatherCondition, OutfitSuggestion, WardrobeItem, UserPreferences } from '../types';
 import { WeeklyCalendarView } from './WeeklyCalendarView';
@@ -121,7 +122,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
   ) => {
     onTrainPreference({ type, itemColor });
     setTrainedFeedbackMessage(`Stylist trained: "${label}". Outfits recalibrated!`);
-    setTimeout(() => setTrainedFeedbackMessage(null), 3000);
+    // No auto-dismiss — user must close manually for accessibility
   };
 
   const handleCreateMeeting = (e: React.FormEvent) => {
@@ -152,12 +153,24 @@ export const StylistView: React.FC<StylistViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Banner: Training Feedback Toast */}
       {trainedFeedbackMessage && (
-        <div className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700">
+        <div
+          role="status"
+          className="bg-amber-900 text-amber-100 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-in slide-in-from-top border border-amber-700"
+        >
           <div className="flex items-center space-x-2">
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
             <span>{trainedFeedbackMessage}</span>
           </div>
-          <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
+          <div className="flex items-center space-x-3">
+            <span className="text-[10px] text-amber-400 font-mono">Iteration #{userPreferences.feedbackCount}</span>
+            <button
+              onClick={() => setTrainedFeedbackMessage(null)}
+              aria-label="Dismiss"
+              className="text-amber-300 hover:text-white p-1 rounded"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
