@@ -70,6 +70,7 @@ export async function fetchGoogleCalendarEvents(): Promise<Meeting[]> {
       description: item.description,
       isVirtual,
       attendeesCount: item.attendees?.length || 1,
+      source: 'google_calendar',
     };
   });
 }

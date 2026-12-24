@@ -50,9 +50,10 @@ export default function App() {
     }
   }, [wardrobe]);
 
-  // Meetings state
-  const [meetings, setMeetings] = useState<Meeting[]>(SEED_MEETINGS);
-  const [selectedMeeting, setSelectedMeeting] = useState<Meeting>(SEED_MEETINGS[0]);
+  // Meetings state — seed meetings tagged with source: 'seed' for visual distinction
+  const seedMeetingsWithSource: Meeting[] = SEED_MEETINGS.map(m => ({ ...m, source: 'seed' as const }));
+  const [meetings, setMeetings] = useState<Meeting[]>(seedMeetingsWithSource);
+  const [selectedMeeting, setSelectedMeeting] = useState<Meeting>(seedMeetingsWithSource[0]);
 
   // Auth & Calendar
   const [user, setUser] = useState<User | null>(null);
