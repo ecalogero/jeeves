@@ -104,8 +104,10 @@ describe('Issue #1 – Form input labels', () => {
     render(<WardrobeCatalog {...baseProps} />);
     await userEvent.click(screen.getByRole('button', { name: /add wardrobe item/i }));
 
-    // Find all visible form controls and check each has an accessible name
-    const inputs = document.querySelectorAll('input, select, textarea');
+    // Find form controls inside the modal only (not the search input outside)
+    const modal = document.querySelector('form');
+    expect(modal).not.toBeNull();
+    const inputs = modal!.querySelectorAll('input, select, textarea');
     inputs.forEach(input => {
       const id = input.getAttribute('id');
       if (!id) {

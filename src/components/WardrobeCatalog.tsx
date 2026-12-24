@@ -375,10 +375,11 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
 
             <form onSubmit={handleSaveItem} className="p-6 overflow-y-auto space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="item-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Item Name *
                 </label>
                 <input
+                  id="item-name"
                   type="text"
                   required
                   value={formData.name || ''}
@@ -390,10 +391,11 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="item-category" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Category
                   </label>
                   <select
+                    id="item-category"
                     value={formData.category}
                     onChange={e => setFormData({ ...formData, category: e.target.value as Category })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
@@ -408,10 +410,11 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="item-formality" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Formality Level
                   </label>
                   <select
+                    id="item-formality"
                     value={formData.formality}
                     onChange={e => setFormData({ ...formData, formality: e.target.value as Formality })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
@@ -427,10 +430,11 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="item-material" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Material / Fabric
                   </label>
                   <input
+                    id="item-material"
                     type="text"
                     value={formData.material || ''}
                     onChange={e => setFormData({ ...formData, material: e.target.value })}
@@ -440,17 +444,19 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="item-color-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Color &amp; Hex
                   </label>
                   <div className="flex items-center space-x-2">
                     <input
                       type="color"
+                      aria-label="Color picker"
                       value={formData.colorHex || '#1E293B'}
                       onChange={e => setFormData({ ...formData, colorHex: e.target.value })}
                       className="w-8 h-8 rounded-lg cursor-pointer border-0 p-0"
                     />
                     <input
+                      id="item-color-name"
                       type="text"
                       value={formData.color || ''}
                       onChange={e => setFormData({ ...formData, color: e.target.value })}
@@ -464,7 +470,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
               {/* Warmth Slider */}
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <label htmlFor="item-warmth" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Warmth Rating: {formData.warmth}/5
                   </label>
                   <span className="text-[11px] text-slate-500">
@@ -480,6 +486,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                   </span>
                 </div>
                 <input
+                  id="item-warmth"
                   type="range"
                   min="1"
                   max="5"
@@ -517,7 +524,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
 
               {/* Image Presets */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="item-image-url" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Photo / Preset Thumbnail
                 </label>
                 <div className="grid grid-cols-5 gap-2">
@@ -544,6 +551,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
               {/* Custom Image URL input option */}
               <div>
                 <input
+                  id="item-image-url"
                   type="url"
                   placeholder="Or paste custom image URL..."
                   value={formData.imageUrl || ''}
