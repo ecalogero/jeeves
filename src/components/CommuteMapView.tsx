@@ -205,7 +205,9 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
   onOpenSendDirections,
   googleMapsApiKey,
 }) => {
-  const [homeOrigin, setHomeOrigin] = useState(commute.origin || 'Kensington High St, London');
+  const [homeOrigin, setHomeOrigin] = useState(
+    () => localStorage.getItem('sartorial_commute_origin') || commute.origin || 'Kensington High St, London'
+  );
   const [isEditingOrigin, setIsEditingOrigin] = useState(false);
   const [originInput, setOriginInput] = useState(homeOrigin);
   const [tflStatuses, setTflStatuses] = useState<TfLDisruption[]>([]);
@@ -343,6 +345,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
     e.preventDefault();
     if (!originInput.trim()) return;
     setHomeOrigin(originInput);
+    localStorage.setItem('sartorial_commute_origin', originInput.trim());
     setIsEditingOrigin(false);
   };
 
@@ -399,6 +402,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               <button
                 key={option.mode}
                 onClick={() => handleSelectMode(option.mode)}
+                aria-pressed={isSelected}
                 className={`p-3 rounded-xl border text-left transition-all relative ${
                   isSelected
                     ? 'border-amber-600 bg-amber-50/60 shadow-sm ring-1 ring-amber-500'
@@ -503,7 +507,11 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
           </div>
 
           {/* Interactive Google Map with explicit height */}
-          <div className="bg-slate-100 rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative h-[420px]">
+          <div
+            role="img"
+            aria-label={`Route map: ${homeOrigin} to ${meeting.location}`}
+            className="bg-slate-100 rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative h-[420px]"
+          >
             <APIProvider apiKey={googleMapsApiKey}>
               <Map
                 mapId="DEMO_MAP_ID"
@@ -684,7 +692,7 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               </span>
             </div>
 
-            <div className="my-4">
+            <div className="my-4" aria-live="polite" aria-atomic="true">
               <span className="text-4xl md:text-5xl font-serif font-bold text-white tracking-tight">
                 {commute.departureTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
@@ -763,10 +771,10 @@ export const CommuteMapView: React.FC<CommuteMapViewProps> = ({
               <button
                 onClick={refreshTfL}
                 disabled={isLoadingTfl}
+                aria-label="Refresh TfL status"
                 className="text-xs text-slate-400 hover:text-slate-700 p-1 rounded transition-colors"
-                title="Refresh TfL status"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTfl ? 'animate-spin' : ''}`} />
+                <RefreshCw aria-hidden="true" className={`w-3.5 h-3.5 ${isLoadingTfl ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
