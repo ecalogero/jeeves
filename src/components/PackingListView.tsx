@@ -34,6 +34,7 @@ import {
   Meeting,
   Category,
   Formality,
+  FORMALITY_LABELS,
 } from '../types';
 import {
   detectMultiDayEvents,
@@ -340,7 +341,7 @@ export const PackingListView: React.FC<PackingListViewProps> = ({
             <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
               Curated capsule wardrobe selected directly from your wardrobe. Perfectly calibrated for{' '}
               <strong className="text-white font-semibold">{activeTrip.city}</strong> forecast conditions and{' '}
-              <strong className="text-amber-200 font-semibold">{activeTrip.formality.replace('_', ' ')}</strong>{' '}
+              <strong className="text-amber-200 font-semibold">{FORMALITY_LABELS[activeTrip.formality]}</strong>{' '}
               itinerary engagements.
             </p>
 
@@ -678,7 +679,7 @@ export const PackingListView: React.FC<PackingListViewProps> = ({
                             <span>•</span>
                             <span>{wardrobeItem.color}</span>
                             <span>•</span>
-                            <span className="capitalize">{wardrobeItem.formality.replace('_', ' ')}</span>
+                            <span className="capitalize">{FORMALITY_LABELS[wardrobeItem.formality]}</span>
 
                             {wardrobeItem.weatherTags.includes('rain_friendly') && (
                               <span className="px-1.5 py-0.2 rounded-sm bg-blue-50 text-blue-700 font-semibold text-[10px]">
@@ -809,7 +810,7 @@ export const PackingListView: React.FC<PackingListViewProps> = ({
                       <div className="text-xs text-slate-500 flex items-center space-x-2">
                         <span>{alternate.material}</span>
                         <span>•</span>
-                        <span className="capitalize">{alternate.formality.replace('_', ' ')}</span>
+                        <span className="capitalize">{FORMALITY_LABELS[alternate.formality]}</span>
                         <span>•</span>
                         <span>Warmth: {alternate.warmth}/5</span>
                       </div>

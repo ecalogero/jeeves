@@ -21,7 +21,7 @@ import {
   Luggage,
   Plane,
 } from 'lucide-react';
-import { Meeting, WeatherCondition, OutfitSuggestion, WardrobeItem, UserPreferences } from '../types';
+import { Meeting, WeatherCondition, OutfitSuggestion, WardrobeItem, UserPreferences, FORMALITY_LABELS } from '../types';
 import { WeeklyCalendarView } from './WeeklyCalendarView';
 import { OutfitPreviewModal } from './OutfitPreviewModal';
 import { PackingListView } from './PackingListView';
@@ -337,7 +337,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
                             : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {m.formality.replace('_', ' ')}
+                        {FORMALITY_LABELS[m.formality]}
                       </span>
                     </div>
                     <h3 className="font-serif font-bold text-sm truncate">{m.title}</h3>
@@ -360,7 +360,7 @@ export const StylistView: React.FC<StylistViewProps> = ({
                     {dateFormatted} &bull; {timeFormatted}
                   </span>
                   <span className="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold border border-slate-700">
-                    {selectedMeeting.formality.replace('_', ' ')} Dress Code
+                    {FORMALITY_LABELS[selectedMeeting.formality]} Dress Code
                   </span>
                 </div>
 

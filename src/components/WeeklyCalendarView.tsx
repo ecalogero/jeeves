@@ -17,7 +17,7 @@ import {
   Copy,
   Camera,
 } from 'lucide-react';
-import { WeeklyDayPlan, WeeklyFashionSummary, OutfitSuggestion, Meeting } from '../types';
+import { WeeklyDayPlan, WeeklyFashionSummary, OutfitSuggestion, Meeting, FORMALITY_LABELS, Formality } from '../types';
 
 interface WeeklyCalendarViewProps {
   days: WeeklyDayPlan[];
@@ -54,7 +54,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
         text += `Meetings (${d.meetings.length}):\n`;
         d.meetings.forEach(m => {
           const mTime = new Date(m.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          text += `  • [${mTime}] ${m.title} (${m.formality.replace('_', ' ')})\n`;
+          text += `  • [${mTime}] ${m.title} (${FORMALITY_LABELS[m.formality as Formality]})\n`;
           text += `    Location: ${m.location}\n`;
         });
       } else {
@@ -369,7 +369,7 @@ export const WeeklyCalendarView: React.FC<WeeklyCalendarViewProps> = ({
                           {new Date(m.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                          {m.formality.replace('_', ' ')}
+                          {FORMALITY_LABELS[m.formality as Formality]}
                         </span>
                       </div>
                       <p className="font-bold text-slate-900 text-sm">{m.title}</p>

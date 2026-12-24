@@ -10,6 +10,14 @@ export type Category =
 
 export type Formality = 'casual' | 'smart_casual' | 'business_casual' | 'business_formal' | 'formal';
 
+export const FORMALITY_LABELS: Record<Formality, string> = {
+  casual: 'Casual',
+  smart_casual: 'Smart Casual',
+  business_casual: 'Business Casual',
+  business_formal: 'Business Formal',
+  formal: 'Formal',
+};
+
 export type WeatherTag = 'rain_friendly' | 'sunny' | 'cold' | 'windy' | 'breathable' | 'all_weather';
 
 export interface WardrobeItem {

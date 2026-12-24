@@ -25,7 +25,9 @@ import {
   UserPreferences,
   ShopperRecommendation,
   WardrobeGap,
-  Category
+  Category,
+  FORMALITY_LABELS,
+  Formality,
 } from '../types';
 import { analyzeWardrobeGaps } from '../utils/shopperEngine';
 
@@ -443,7 +445,7 @@ export const PersonalShopperView: React.FC<PersonalShopperViewProps> = ({
                       {rec.category} • {rec.subcategory}
                     </span>
                     <span className="text-[11px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full capitalize">
-                      {rec.formality.replace('_', ' ')}
+                      {FORMALITY_LABELS[rec.formality as Formality] ?? rec.formality}
                     </span>
                     <span className="text-[11px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full flex items-center gap-1">
                       <span
