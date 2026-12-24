@@ -488,17 +488,11 @@ export const StylistView: React.FC<StylistViewProps> = ({
                             <p className="text-xs text-slate-500 mt-0.5">{outfit.subtitle}</p>
                           </div>
 
-                          <button
-                            onClick={() => setSelectedOutfitId(outfit.id)}
-                            className={`p-2 rounded-xl border transition-all ${
-                              isSelected
-                                ? 'bg-amber-600 border-amber-600 text-white'
-                                : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700'
-                            }`}
-                            title={isSelected ? 'Selected for today' : 'Select this outfit'}
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
+                          {isSelected && (
+                            <span className="text-amber-600">
+                              <Check className="w-5 h-5" aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
 
                         {/* Reasoning Pill */}
