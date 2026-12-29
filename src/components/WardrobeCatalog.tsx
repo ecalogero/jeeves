@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { Plus, Search, Filter, Star, Trash2, Edit3, X, Check, Shirt, ShieldCheck, Thermometer } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Plus, Search, Star, Trash2, Edit3, X, Check, Shirt, Thermometer, Upload } from 'lucide-react';
 import { WardrobeItem, Category, Formality, WeatherTag } from '../types';
+import { uploadWardrobeImage } from '../services/api';
 
 interface WardrobeCatalogProps {
   wardrobe: WardrobeItem[];
   onAddItem: (item: WardrobeItem) => void;
   onUpdateItem: (item: WardrobeItem) => void;
   onDeleteItem: (id: string) => void;
+  isAuthenticated?: boolean;
 }
 
 const CATEGORIES: { id: Category | 'all'; label: string }[] = [
@@ -45,6 +47,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
   onAddItem,
   onUpdateItem,
   onDeleteItem,
+  isAuthenticated = false,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
   const [selectedFormality, setSelectedFormality] = useState<Formality | 'all'>('all');
@@ -53,6 +56,26 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<WardrobeItem | null>(null);
   const [itemPendingDelete, setItemPendingDelete] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    setUploadError(null);
+    try {
+      const { url } = await uploadWardrobeImage(file);
+      setFormData(prev => ({ ...prev, imageUrl: url }));
+    } catch (err: any) {
+      setUploadError(err.message ?? 'Upload failed');
+    } finally {
+      setIsUploading(false);
+      // Reset so the same file can be re-selected if needed
+      e.target.value = '';
+    }
+  };
 
   // Form State for modal
   const [formData, setFormData] = useState<Partial<WardrobeItem>>({
@@ -558,11 +581,45 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 </div>
               </div>
 
-              {/* Image Presets */}
+              {/* Photo */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Photo / Preset Thumbnail
+                  Photo
                 </label>
+
+                {/* Upload from device — only when authenticated (requires S3) */}
+                {isAuthenticated && (
+                  <div className="mb-3">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Upload photo from device"
+                      className="sr-only"
+                      onChange={handleImageFileChange}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-amber-500 hover:bg-amber-50/50 text-xs font-semibold text-slate-600 hover:text-amber-700 transition-all disabled:opacity-50"
+                    >
+                      <Upload className="w-4 h-4" aria-hidden="true" />
+                      {isUploading ? 'Uploading…' : 'Upload from Photos / Files'}
+                    </button>
+                    {uploadError && (
+                      <p className="text-[11px] text-rose-500 mt-1">{uploadError}</p>
+                    )}
+                    {formData.imageUrl?.startsWith('https://') && formData.imageUrl.includes('s3') && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <img src={formData.imageUrl} alt="Uploaded preview" className="w-14 h-14 rounded-lg object-cover border border-slate-200" />
+                        <span className="text-[11px] text-emerald-700 font-medium">Photo uploaded ✓</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Preset thumbnails */}
                 <div className="grid grid-cols-5 gap-2">
                   {PRESET_IMAGES.map((img, i) => (
                     <button

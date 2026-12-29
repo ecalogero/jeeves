@@ -47,6 +47,22 @@ export async function bulkCreateWardrobeItems(items: WardrobeItem[]): Promise<Wa
   return apiFetch('/api/wardrobe/bulk', { method: 'POST', body: JSON.stringify({ items }) });
 }
 
+export async function uploadWardrobeImage(file: File): Promise<{ url: string }> {
+  const authHeaders = await getAuthHeader();
+  const body = new FormData();
+  body.append('image', file);
+  const res = await fetch('/api/wardrobe/upload-image', {
+    method: 'POST',
+    headers: authHeaders, // no Content-Type — browser sets multipart boundary automatically
+    body,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Upload failed (${res.status}): ${text}`);
+  }
+  return res.json();
+}
+
 // ── Preferences ───────────────────────────────────────────────────────────────
 
 export async function getPreferences(): Promise<UserPreferences> {

@@ -441,6 +441,7 @@ export default function App() {
             onAddItem={handleAddItem}
             onUpdateItem={handleUpdateItem}
             onDeleteItem={handleDeleteItem}
+            isAuthenticated={!!user}
           />
         )}
 
