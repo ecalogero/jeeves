@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { Plus, Search, Star, Trash2, Edit3, X, Check, Shirt, Thermometer, Upload } from 'lucide-react';
+import { Plus, Search, Star, Trash2, Edit3, X, Check, Shirt, Thermometer, Upload, Sparkles, Loader2 } from 'lucide-react';
 import { WardrobeItem, Category, Formality, WeatherTag } from '../types';
-import { uploadWardrobeImage } from '../services/api';
+import { uploadWardrobeImage, analyzeWardrobeImage } from '../services/api';
 
 interface WardrobeCatalogProps {
   wardrobe: WardrobeItem[];
@@ -57,23 +57,54 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
   const [editingItem, setEditingItem] = useState<WardrobeItem | null>(null);
   const [itemPendingDelete, setItemPendingDelete] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [aiFilledFields, setAiFilledFields] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setIsUploading(true);
+    e.target.value = '';
     setUploadError(null);
+    setAiFilledFields(false);
+
+    // Step 1: upload to S3
+    setIsUploading(true);
+    let uploadedUrl: string;
     try {
       const { url } = await uploadWardrobeImage(file);
+      uploadedUrl = url;
       setFormData(prev => ({ ...prev, imageUrl: url }));
     } catch (err: any) {
       setUploadError(err.message ?? 'Upload failed');
-    } finally {
       setIsUploading(false);
-      // Reset so the same file can be re-selected if needed
-      e.target.value = '';
+      return;
+    }
+    setIsUploading(false);
+
+    // Step 2: analyse with Gemini — extract metadata + generate retail image
+    setIsAnalyzing(true);
+    try {
+      const { metadata, cleanImageUrl } = await analyzeWardrobeImage(uploadedUrl);
+      setFormData(prev => ({
+        ...prev,
+        imageUrl: cleanImageUrl || prev.imageUrl,
+        ...(metadata.name       && { name: metadata.name }),
+        ...(metadata.category   && { category: metadata.category as Category }),
+        ...(metadata.subcategory && { subcategory: metadata.subcategory }),
+        ...(metadata.formality  && { formality: metadata.formality as Formality }),
+        ...(metadata.warmth     && { warmth: metadata.warmth }),
+        ...(metadata.color      && { color: metadata.color }),
+        ...(metadata.colorHex   && { colorHex: metadata.colorHex }),
+        ...(metadata.material   && { material: metadata.material }),
+        ...(metadata.weatherTags?.length && { weatherTags: metadata.weatherTags as WeatherTag[] }),
+      }));
+      setAiFilledFields(true);
+    } catch {
+      // silent — user fills manually
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -432,7 +463,35 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveItem} className="p-6 overflow-y-auto space-y-4">
+            <form onSubmit={handleSaveItem} className="p-6 overflow-y-auto space-y-4 relative">
+
+              {/* AI analysing overlay */}
+              {isAnalyzing && (
+                <div className="absolute inset-0 z-20 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center gap-3 rounded-b-2xl">
+                  <Loader2 className="w-8 h-8 text-amber-500 animate-spin" aria-hidden="true" />
+                  <div className="text-center">
+                    <p className="text-sm font-semibold text-slate-800">Analysing your item…</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Detecting fabric, formality &amp; style with AI</p>
+                  </div>
+                </div>
+              )}
+
+              {/* AI pre-filled banner */}
+              {aiFilledFields && !editingItem && (
+                <div className="flex items-center gap-2 px-3.5 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                  <span><strong>AI has pre-filled your item details</strong> — review and edit before saving.</span>
+                  <button
+                    type="button"
+                    onClick={() => setAiFilledFields(false)}
+                    className="ml-auto text-amber-400 hover:text-amber-600"
+                    aria-label="Dismiss AI notice"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="item-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Item Name *
@@ -469,22 +528,36 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="item-formality" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Formality Level
+                  <label htmlFor="item-subcategory" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Type
                   </label>
-                  <select
-                    id="item-formality"
-                    value={formData.formality}
-                    onChange={e => setFormData({ ...formData, formality: e.target.value as Formality })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
-                  >
-                    <option value="casual">Casual</option>
-                    <option value="smart_casual">Smart Casual</option>
-                    <option value="business_casual">Business Casual</option>
-                    <option value="business_formal">Business Formal</option>
-                    <option value="formal">Formal</option>
-                  </select>
+                  <input
+                    id="item-subcategory"
+                    type="text"
+                    value={formData.subcategory || ''}
+                    onChange={e => setFormData({ ...formData, subcategory: e.target.value })}
+                    placeholder="e.g. Blazer, Chinos"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-800"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="item-formality" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Formality Level
+                </label>
+                <select
+                  id="item-formality"
+                  value={formData.formality}
+                  onChange={e => setFormData({ ...formData, formality: e.target.value as Formality })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
+                >
+                  <option value="casual">Casual</option>
+                  <option value="smart_casual">Smart Casual</option>
+                  <option value="business_casual">Business Casual</option>
+                  <option value="business_formal">Business Formal</option>
+                  <option value="formal">Formal</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -601,7 +674,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
+                      disabled={isUploading || isAnalyzing}
                       className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-amber-500 hover:bg-amber-50/50 text-xs font-semibold text-slate-600 hover:text-amber-700 transition-all disabled:opacity-50"
                     >
                       <Upload className="w-4 h-4" aria-hidden="true" />
@@ -610,10 +683,21 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
                     {uploadError && (
                       <p className="text-[11px] text-rose-500 mt-1">{uploadError}</p>
                     )}
-                    {formData.imageUrl?.startsWith('https://') && formData.imageUrl.includes('s3') && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <img src={formData.imageUrl} alt="Uploaded preview" className="w-14 h-14 rounded-lg object-cover border border-slate-200" />
-                        <span className="text-[11px] text-emerald-700 font-medium">Photo uploaded ✓</span>
+                    {formData.imageUrl?.includes('s3') && !isUploading && !isAnalyzing && (
+                      <div className="mt-2 flex items-center gap-2.5">
+                        <img
+                          src={formData.imageUrl}
+                          alt="Uploaded preview"
+                          className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-sm"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold text-emerald-700">
+                            {aiFilledFields ? '✨ AI retail image generated' : 'Photo uploaded ✓'}
+                          </p>
+                          {aiFilledFields && (
+                            <p className="text-[10px] text-slate-500 mt-0.5">Clean studio photo ready</p>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

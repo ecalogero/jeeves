@@ -47,6 +47,28 @@ export async function bulkCreateWardrobeItems(items: WardrobeItem[]): Promise<Wa
   return apiFetch('/api/wardrobe/bulk', { method: 'POST', body: JSON.stringify({ items }) });
 }
 
+export interface WardrobeAnalysis {
+  metadata: {
+    name?: string;
+    category?: string;
+    subcategory?: string;
+    formality?: string;
+    warmth?: number;
+    color?: string;
+    colorHex?: string;
+    material?: string;
+    weatherTags?: string[];
+  };
+  cleanImageUrl: string;
+}
+
+export async function analyzeWardrobeImage(imageUrl: string): Promise<WardrobeAnalysis> {
+  return apiFetch('/api/wardrobe/analyze-image', {
+    method: 'POST',
+    body: JSON.stringify({ imageUrl }),
+  });
+}
+
 export async function uploadWardrobeImage(file: File): Promise<{ url: string }> {
   const authHeaders = await getAuthHeader();
   const body = new FormData();

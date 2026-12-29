@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import { PrismaClient } from '@prisma/client';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { verifyFirebaseToken, AuthRequest } from './src/middleware/auth.js';
 import wardrobeRouter from './src/routes/wardrobe.js';
 import preferencesRouter from './src/routes/preferences.js';
@@ -497,6 +498,116 @@ Each item in the array must have the following schema:
   }
 });
 
+
+// ── Wardrobe Image Analysis ────────────────────────────────────────────────────
+// Registered outside the DATABASE_URL block — works with or without a DB.
+// 1. Fetches the already-uploaded S3 image
+// 2. Calls Gemini Vision to extract structured wardrobe metadata
+// 3. Calls Gemini image generation to produce a clean retail-style photo
+// 4. Uploads the generated image to S3 and returns both
+app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) => {
+  try {
+    const { imageUrl } = req.body;
+    if (!imageUrl) return res.status(400).json({ error: 'imageUrl required' });
+
+    // Fetch uploaded image as base64 for Gemini inline data
+    const imgRes = await fetch(imageUrl);
+    if (!imgRes.ok) return res.status(502).json({ error: 'Could not fetch image for analysis' });
+    const buffer = Buffer.from(await imgRes.arrayBuffer());
+    const base64 = buffer.toString('base64');
+    const mimeType = imgRes.headers.get('content-type') || 'image/jpeg';
+
+    // ── 1. Metadata extraction ───────────────────────────────────────────────
+    const metadataRes = await ai.models.generateContent({
+      model: 'gemini-2.0-flash',
+      contents: {
+        parts: [
+          { inlineData: { data: base64, mimeType } },
+          {
+            text: `Analyse this clothing item and return ONLY a valid JSON object — no markdown, no explanation.
+{
+  "name": "retail-style product name (e.g. 'Navy Slim-Fit Wool Blazer')",
+  "category": "tops" | "bottoms" | "outerwear" | "footwear" | "accessories" | "one_piece",
+  "subcategory": "specific garment type (e.g. blazer, t-shirt, chinos, chelsea boots, overcoat)",
+  "formality": "casual" | "smart_casual" | "business_casual" | "business_formal" | "formal",
+  "warmth": <integer 1–5; 1=summer light, 3=mid-season, 5=heavy winter>,
+  "color": "primary colour name (e.g. Navy, Charcoal, Burgundy, Camel)",
+  "colorHex": "<closest hex code for the primary colour>",
+  "material": "fabric/material (e.g. 100% Merino Wool, Cotton-Linen blend)",
+  "weatherTags": <array of applicable: "rain_friendly" | "cold" | "sunny" | "windy" | "breathable" | "all_weather">
+}`,
+          },
+        ],
+      },
+    });
+
+    let metadata: Record<string, any> = {};
+    try {
+      const text = metadataRes.text || '';
+      const match = text.match(/\{[\s\S]*\}/);
+      metadata = JSON.parse(match ? match[0] : text);
+    } catch {
+      // metadata stays empty — user fills manually
+    }
+
+    // ── 2. Retail image generation ───────────────────────────────────────────
+    let cleanImageUrl: string = imageUrl; // fallback to original if generation fails
+
+    try {
+      const imgGenRes = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite-image',
+        contents: {
+          parts: [
+            { inlineData: { data: base64, mimeType } },
+            {
+              text: `Create a professional e-commerce product photograph of this exact clothing item.
+Display it flat-lay on a clean white or pale grey background with soft, even studio lighting.
+No mannequin, no model, no background clutter. Just the garment laid out neatly.
+Style: luxury retail catalogue. Sharp focus, accurate colours, natural fabric texture.`,
+            },
+          ],
+        },
+        config: { responseModalities: ['IMAGE', 'TEXT'] },
+      });
+
+      const genParts = imgGenRes.candidates?.[0]?.content?.parts ?? [];
+      for (const part of genParts) {
+        if (part.inlineData?.data) {
+          const bucket = process.env.AWS_S3_BUCKET;
+          const region = process.env.AWS_REGION;
+          if (bucket && region) {
+            const s3 = new S3Client({
+              region,
+              credentials: {
+                accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+                secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+              },
+            });
+            const genMime = part.inlineData.mimeType || 'image/png';
+            const ext = genMime.split('/')[1] || 'png';
+            const uid = (req as AuthRequest).uid;
+            const key = `wardrobe/${uid}/retail-${Date.now()}.${ext}`;
+            await s3.send(new PutObjectCommand({
+              Bucket: bucket,
+              Key: key,
+              Body: Buffer.from(part.inlineData.data, 'base64'),
+              ContentType: genMime,
+            }));
+            cleanImageUrl = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+          }
+          break;
+        }
+      }
+    } catch (imgErr) {
+      console.warn('Retail image generation failed, using original:', imgErr);
+    }
+
+    return res.json({ metadata, cleanImageUrl });
+  } catch (err: any) {
+    console.error('Image analysis error:', err);
+    return res.status(500).json({ error: err.message || 'Analysis failed' });
+  }
+});
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
