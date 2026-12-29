@@ -144,6 +144,9 @@ export default function App() {
   const [isCalendarSyncModalOpen, setIsCalendarSyncModalOpen] = useState(false);
   const [calendarSource, setCalendarSource] = useState<'google' | 'microsoft' | 'ics' | null>(null);
 
+  // Seed item IDs all start with 'w-'; user-added items get 'item-{timestamp}' IDs.
+  const isSeedItem = (item: WardrobeItem) => item.id.startsWith('w-');
+
   // Load wardrobe + preferences from DB, migrating from localStorage on first sign-in
   const loadUserData = async () => {
     try {
@@ -153,18 +156,19 @@ export default function App() {
       ]);
 
       if (dbWardrobe.length === 0) {
-        // Migrate any existing localStorage wardrobe into the DB
+        // Migrate only real user items (not seed data) from localStorage into the DB
         const saved = localStorage.getItem('sartorial_wardrobe');
-        if (saved) {
-          try {
-            const localItems = JSON.parse(saved) as WardrobeItem[];
-            if (localItems.length > 0) {
-              const migrated = await api.bulkCreateWardrobeItems(localItems);
-              setWardrobe(migrated);
-              localStorage.removeItem('sartorial_wardrobe');
-            }
-          } catch {}
+        const userItems: WardrobeItem[] = saved
+          ? (JSON.parse(saved) as WardrobeItem[]).filter(item => !isSeedItem(item))
+          : [];
+
+        if (userItems.length > 0) {
+          const migrated = await api.bulkCreateWardrobeItems(userItems);
+          setWardrobe(migrated);
+        } else {
+          setWardrobe([]);
         }
+        localStorage.removeItem('sartorial_wardrobe');
       } else {
         setWardrobe(dbWardrobe);
       }
@@ -173,6 +177,8 @@ export default function App() {
       localStorage.removeItem('sartorial_preferences');
     } catch (err) {
       console.warn('Could not load user data from DB (DATABASE_URL may not be set):', err);
+      // Even without a DB, strip seed items for logged-in users
+      setWardrobe(prev => prev.filter(item => !isSeedItem(item)));
     }
   };
 
