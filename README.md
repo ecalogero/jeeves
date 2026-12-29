@@ -145,15 +145,26 @@ Vite HMR + Express API are served together on [http://localhost:3000](http://loc
 
 ### Database (optional)
 
-The app works fully without a database — wardrobe and preferences fall back to `localStorage`. To enable persistent server-side storage:
+The app works fully without a database — wardrobe and preferences fall back to `localStorage`. To enable persistent server-side storage, the production database is **Cloud SQL for PostgreSQL** (`europe-west2`, instance: `jeeves-db`).
 
-1. Create a free PostgreSQL database at [Supabase](https://supabase.com) or [Neon](https://neon.tech)
-2. Set `DATABASE_URL` in `.env`
-3. Run migrations:
+For local development, connect via the Cloud SQL Auth Proxy:
 
 ```bash
-npx prisma migrate deploy
-# or for local development:
+# Download the proxy (macOS ARM)
+curl -sLo cloud-sql-proxy https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.14.1/cloud-sql-proxy.darwin.arm64
+chmod +x cloud-sql-proxy
+
+# Start the proxy (runs in background)
+./cloud-sql-proxy casebook-511221:europe-west2:jeeves-db --port=5433 &
+```
+
+Then set in `.env`:
+```
+DATABASE_URL="postgresql://postgres:PASSWORD@127.0.0.1:5433/jeeves"
+```
+
+To push schema changes to the database:
+```bash
 npx prisma db push
 ```
 
@@ -197,7 +208,8 @@ Copy `.env.example` to `.env`. Variables prefixed `VITE_` are baked into the fro
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string (e.g. from Supabase/Neon). Format: `postgresql://USER:PASS@HOST:PORT/DB?sslmode=require`. Without this, all data stays in `localStorage`. |
+| `DATABASE_URL` | Local dev connection string via Cloud SQL Auth Proxy. Format: `postgresql://postgres:PASSWORD@127.0.0.1:5433/jeeves` |
+| `CLOUD_RUN_DATABASE_URL` | Production connection string using Unix socket. Format: `postgresql://postgres:PASSWORD@localhost/jeeves?host=/cloudsql/casebook-511221:europe-west2:jeeves-db`. Read by `deploy.sh`. |
 | `VITE_GOOGLE_MAPS_API_KEY` | Required for the commute map view. Enable the Maps JavaScript API in GCP. |
 | `VITE_MICROSOFT_CLIENT_ID` | Required for Microsoft Teams/Outlook calendar sync. Register an app in [Azure AD](https://portal.azure.com) with `Calendars.Read` (delegated) and a SPA redirect URI. |
 | `AWS_ACCESS_KEY_ID` | AWS credentials for wardrobe photo upload to S3 |
