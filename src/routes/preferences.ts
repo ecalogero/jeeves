@@ -44,6 +44,12 @@ router.put('/', async (req, res: Response) => {
     dislikedMaterials,
     feedbackCount,
     gender,
+    ageGroup,
+    dressSize,
+    shoeSize,
+    budgetPerItem,
+    skinTone,
+    hairColor,
     weights,
   } = req.body;
 
@@ -56,6 +62,12 @@ router.put('/', async (req, res: Response) => {
     dislikedMaterials,
     feedbackCount,
     gender,
+    ageGroup,
+    dressSize,
+    shoeSize,
+    budgetPerItem,
+    skinTone,
+    hairColor,
     weights: weights ?? DEFAULT_WEIGHTS,
   };
 

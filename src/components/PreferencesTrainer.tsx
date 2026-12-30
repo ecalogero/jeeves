@@ -71,6 +71,12 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
       dislikedMaterials: ['polyester'],
       feedbackCount: 0,
       gender: 'women',
+      ageGroup: undefined,
+      dressSize: undefined,
+      shoeSize: undefined,
+      budgetPerItem: '60_to_120',
+      skinTone: undefined,
+      hairColor: undefined,
       weights: {
         weatherWeight: 1.0,
         formalityWeight: 1.0,
@@ -113,33 +119,200 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
         </div>
       </div>
 
-      {/* Gender */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      {/* Style Profile */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
         <div className="flex items-center space-x-2.5 text-slate-900">
           <User className="w-5 h-5 text-indigo-600" />
           <div>
             <h3 className="font-serif font-bold text-base">Style Profile</h3>
-            <p className="text-xs text-slate-500">Gender context for AI outfit suggestions and shopping recommendations.</p>
+            <p className="text-xs text-slate-500">Personal details for accurate AI outfit suggestions, shopping recommendations, and size guidance.</p>
           </div>
         </div>
-        <div className="flex gap-3">
-          {[
-            { id: 'women', label: 'Women' },
-            { id: 'men', label: 'Men' },
-            { id: 'non_binary', label: 'Non-binary' },
-          ].map(opt => (
-            <button
-              key={opt.id}
-              onClick={() => onUpdatePreferences({ ...preferences, gender: opt.id as any })}
-              className={`px-5 py-2 rounded-xl border text-sm font-semibold transition-all ${
-                (preferences.gender ?? 'women') === opt.id
-                  ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+
+        {/* Gender */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Style</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'women', label: 'Women' },
+              { id: 'men', label: 'Men' },
+              { id: 'non_binary', label: 'Non-binary' },
+            ].map(opt => (
+              <button
+                key={opt.id}
+                onClick={() => onUpdatePreferences({ ...preferences, gender: opt.id as any })}
+                className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${
+                  (preferences.gender ?? 'women') === opt.id
+                    ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Age Group */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Age Group</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'child', label: 'Child / Teen' },
+              { id: '20s_30s', label: '20s – 30s' },
+              { id: '40s_50s', label: '40s – 50s' },
+              { id: '60s_plus', label: '60s+' },
+            ].map(opt => (
+              <button
+                key={opt.id}
+                onClick={() => onUpdatePreferences({ ...preferences, ageGroup: opt.id as any })}
+                className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${
+                  preferences.ageGroup === opt.id
+                    ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Sizes */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Clothing size */}
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              {(preferences.gender ?? 'women') === 'men' ? 'Clothing Size (UK)' : 'Dress Size (UK)'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(preferences.gender === 'men'
+                ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
+                : ['4', '6', '8', '10', '12', '14', '16', '18', '20', '22']
+              ).map(size => (
+                <button
+                  key={size}
+                  onClick={() => onUpdatePreferences({ ...preferences, dressSize: size })}
+                  className={`w-10 h-10 rounded-xl border text-xs font-bold transition-all ${
+                    preferences.dressSize === size
+                      ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Shoe size */}
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Shoe Size (UK)</p>
+            <div className="flex flex-wrap gap-2">
+              {(preferences.gender === 'men'
+                ? ['6', '7', '8', '9', '10', '11', '12', '13']
+                : ['3', '3.5', '4', '4.5', '5', '5.5', '6', '6.5', '7', '7.5', '8']
+              ).map(size => (
+                <button
+                  key={size}
+                  onClick={() => onUpdatePreferences({ ...preferences, shoeSize: size })}
+                  className={`min-w-[2.5rem] px-2 h-10 rounded-xl border text-xs font-bold transition-all ${
+                    preferences.shoeSize === size
+                      ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Budget per item */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Budget Per Item</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'under_30', label: 'Under £30' },
+              { id: '30_to_60', label: '£30 – £60' },
+              { id: '60_to_120', label: '£60 – £120' },
+              { id: 'over_120', label: '£120+' },
+            ].map(opt => (
+              <button
+                key={opt.id}
+                onClick={() => onUpdatePreferences({ ...preferences, budgetPerItem: opt.id as any })}
+                className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${
+                  (preferences.budgetPerItem ?? '60_to_120') === opt.id
+                    ? 'bg-amber-500/10 border-amber-500 text-amber-900 ring-2 ring-amber-400/20'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Skin tone & Hair colour */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Skin Tone</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'fair', label: 'Fair', bg: '#FDDBB4' },
+                { id: 'light', label: 'Light', bg: '#F5C8A0' },
+                { id: 'medium', label: 'Medium', bg: '#D4956A' },
+                { id: 'olive', label: 'Olive', bg: '#B87A4E' },
+                { id: 'tan', label: 'Tan', bg: '#9A6240' },
+                { id: 'dark', label: 'Dark', bg: '#6B3F28' },
+                { id: 'deep', label: 'Deep', bg: '#3D2010' },
+              ].map(opt => (
+                <button
+                  key={opt.id}
+                  onClick={() => onUpdatePreferences({ ...preferences, skinTone: opt.id })}
+                  title={opt.label}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
+                    preferences.skinTone === opt.id
+                      ? 'border-slate-700 bg-slate-100 ring-2 ring-slate-400/30 text-slate-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full border border-slate-300 flex-shrink-0" style={{ backgroundColor: opt.bg }} />
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Hair Colour</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'blonde', label: 'Blonde', bg: '#E8C97E' },
+                { id: 'brunette', label: 'Brunette', bg: '#6B4226' },
+                { id: 'black', label: 'Black', bg: '#1A1A1A' },
+                { id: 'red', label: 'Red / Auburn', bg: '#A0392A' },
+                { id: 'grey', label: 'Grey / Silver', bg: '#9BA3AF' },
+                { id: 'white', label: 'White', bg: '#E5E7EB' },
+                { id: 'highlighted', label: 'Highlighted', bg: '#D4B483' },
+              ].map(opt => (
+                <button
+                  key={opt.id}
+                  onClick={() => onUpdatePreferences({ ...preferences, hairColor: opt.id })}
+                  title={opt.label}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
+                    preferences.hairColor === opt.id
+                      ? 'border-slate-700 bg-slate-100 ring-2 ring-slate-400/30 text-slate-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full border border-slate-300 flex-shrink-0" style={{ backgroundColor: opt.bg }} />
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 

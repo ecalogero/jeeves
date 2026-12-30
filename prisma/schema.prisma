@@ -57,6 +57,12 @@ model UserPreferences {
   dislikedMaterials      String[] @map("disliked_materials")
   feedbackCount          Int      @default(0) @map("feedback_count")
   gender                 String?  @default("women") @map("gender")
+  ageGroup               String?  @map("age_group")
+  dressSize              String?  @map("dress_size")
+  shoeSize               String?  @map("shoe_size")
+  budgetPerItem          String?  @default("60_to_120") @map("budget_per_item")
+  skinTone               String?  @map("skin_tone")
+  hairColor              String?  @map("hair_color")
   weights                Json
   updatedAt              DateTime @updatedAt @map("updated_at")
 

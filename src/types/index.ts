@@ -73,6 +73,12 @@ export interface UserPreferences {
   dislikedMaterials: string[];
   feedbackCount: number;
   gender?: 'women' | 'men' | 'non_binary';
+  ageGroup?: 'child' | '20s_30s' | '40s_50s' | '60s_plus';
+  dressSize?: string; // UK clothing size, e.g. "10" or "M"
+  shoeSize?: string;  // UK shoe size, e.g. "5" or "9"
+  budgetPerItem?: 'under_30' | '30_to_60' | '60_to_120' | 'over_120';
+  skinTone?: string;  // e.g. "fair", "medium", "dark"
+  hairColor?: string; // e.g. "blonde", "brunette", "black"
   weights: {
     weatherWeight: number;
     formalityWeight: number;
