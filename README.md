@@ -163,10 +163,39 @@ Then set in `.env`:
 DATABASE_URL="postgresql://postgres:PASSWORD@127.0.0.1:5433/jeeves"
 ```
 
-To push schema changes to the database:
+#### Making schema changes (Prisma Migrate)
+
+The project uses **Prisma Migrate** to track schema changes as versioned SQL files. This is safe for production — it only ever applies incremental additions and never drops data.
+
+**Never use `prisma db push` on the production database** — it can reset tables and cause data loss.
+
+To apply a schema change:
+
 ```bash
-npx prisma db push
+# 1. Edit prisma/schema.prisma
+# 2. Generate and apply the migration locally (proxy must be running)
+npx prisma migrate dev --name describe_your_change
+
+# 3. Commit the generated migration file alongside your code change
+git add prisma/migrations/
 ```
+
+On the next deploy, `prisma migrate deploy` runs automatically at container startup and applies any pending migrations to Cloud SQL.
+
+#### Connecting the Cloud SQL Auth Proxy
+
+The proxy must be running whenever you use Prisma locally (migrations, `prisma studio`, etc.):
+
+```bash
+# If your ADC credentials have expired, re-authenticate first:
+gcloud auth application-default login
+
+# Kill any stale proxy process, then start a fresh one:
+pkill -f cloud-sql-proxy
+cloud-sql-proxy casebook-511221:europe-west2:jeeves-db --port 5433 &
+```
+
+If `prisma migrate dev` fails non-interactively, run it directly in your terminal (it needs a TTY).
 
 ### Running tests
 
@@ -286,7 +315,7 @@ Uploaded photos are stored under `wardrobe/{firebase-uid}/{timestamp}.{ext}` and
 The `Dockerfile` uses `node:20-slim`. The build sequence is:
 
 ```
-npm install → npx prisma generate → npm run build (Vite) → tsx server.ts
+npm install → npx prisma generate → npm run build (Vite)
 ```
 
-The container exposes port `8080` and sets `NODE_ENV=production`, causing Express to serve the pre-built `dist/` directory instead of mounting Vite middleware.
+At startup: `prisma migrate deploy` runs first to apply any pending migrations to Cloud SQL, then `tsx server.ts` starts the Express server. The container exposes port `8080` and sets `NODE_ENV=production`, causing Express to serve the pre-built `dist/` directory instead of mounting Vite middleware.
