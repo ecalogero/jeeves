@@ -33,4 +33,4 @@ EXPOSE 8080
 ENV NODE_ENV=production
 ENV PORT=8080
 
-CMD ["npx", "tsx", "server.ts"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx server.ts"]
