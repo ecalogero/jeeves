@@ -27,7 +27,7 @@ steps:
       - --image=europe-west2-docker.pkg.dev/casebook-511221/cloud-run-source-deploy/jeeves
       - --region=europe-west2
       - --project=casebook-511221
-      - --update-env-vars=AWS_ACCESS_KEY_ID=${_AWS_ACCESS_KEY_ID},AWS_SECRET_ACCESS_KEY=${_AWS_SECRET_ACCESS_KEY},AWS_REGION=${_AWS_REGION},AWS_S3_BUCKET=${_AWS_S3_BUCKET},DATABASE_URL=${_DATABASE_URL}
+      - --update-env-vars=AWS_ACCESS_KEY_ID=${_AWS_ACCESS_KEY_ID},AWS_SECRET_ACCESS_KEY=${_AWS_SECRET_ACCESS_KEY},AWS_REGION=${_AWS_REGION},AWS_S3_BUCKET=${_AWS_S3_BUCKET},DATABASE_URL=${_DATABASE_URL},GEMINI_API_KEY=${_GEMINI_API_KEY}
       - --add-cloudsql-instances=casebook-511221:europe-west2:jeeves-db
 
 images:
