@@ -72,6 +72,7 @@ export interface UserPreferences {
   favoriteColors: string[];
   dislikedMaterials: string[];
   feedbackCount: number;
+  gender?: 'women' | 'men' | 'non_binary';
   weights: {
     weatherWeight: number;
     formalityWeight: number;

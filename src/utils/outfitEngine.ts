@@ -34,7 +34,8 @@ export function scoreItem(
   item: WardrobeItem,
   weather: WeatherCondition,
   targetFormality: Formality,
-  preferences: UserPreferences
+  preferences: UserPreferences,
+  recentItemUsage?: Map<string, number>
 ): number {
   let score = 50;
 
@@ -80,6 +81,11 @@ export function scoreItem(
     score += 10;
   }
 
+  // Diversity penalty: items worn 2+ times in the last 7 days are deprioritized
+  if (recentItemUsage && (recentItemUsage.get(item.id) ?? 0) >= 2) {
+    score -= 60;
+  }
+
   return score;
 }
 
@@ -91,7 +97,8 @@ export function generateOutfitSuggestions(
   weather: WeatherCondition,
   meetingFormality: Formality,
   preferences: UserPreferences,
-  meetingContext?: Meeting | string
+  meetingContext?: Meeting | string,
+  recentItemUsage?: Map<string, number>
 ): OutfitSuggestion[] {
   if (!wardrobe || wardrobe.length === 0) return [];
 
@@ -342,7 +349,7 @@ export function generateOutfitSuggestions(
 
   // Rank individual items
   const rank = (items: WardrobeItem[]) =>
-    [...items].sort((a, b) => scoreItem(b, weather, meetingFormality, preferences) - scoreItem(a, weather, meetingFormality, preferences));
+    [...items].sort((a, b) => scoreItem(b, weather, meetingFormality, preferences, recentItemUsage) - scoreItem(a, weather, meetingFormality, preferences, recentItemUsage));
 
   const rankedTops = rank(tops);
   const rankedBottoms = rank(bottoms);

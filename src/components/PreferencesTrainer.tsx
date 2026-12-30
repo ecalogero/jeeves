@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sliders, Sparkles, Thermometer, Shield, Heart, RotateCcw, Check, Footprints, Droplets } from 'lucide-react';
+import { Sliders, Sparkles, Thermometer, Shield, Heart, RotateCcw, Check, Footprints, Droplets, User } from 'lucide-react';
 import { UserPreferences, OutfitSuggestion, WardrobeItem, WeatherCondition } from '../types';
 import { generateOutfitSuggestions } from '../utils/outfitEngine';
 
@@ -70,6 +70,7 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
       favoriteColors: ['navy', 'charcoal'],
       dislikedMaterials: ['polyester'],
       feedbackCount: 0,
+      gender: 'women',
       weights: {
         weatherWeight: 1.0,
         formalityWeight: 1.0,
@@ -109,6 +110,36 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
             <RotateCcw className="w-3 h-3" />
             <span>Reset Defaults</span>
           </button>
+        </div>
+      </div>
+
+      {/* Gender */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="flex items-center space-x-2.5 text-slate-900">
+          <User className="w-5 h-5 text-indigo-600" />
+          <div>
+            <h3 className="font-serif font-bold text-base">Style Profile</h3>
+            <p className="text-xs text-slate-500">Gender context for AI outfit suggestions and shopping recommendations.</p>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          {[
+            { id: 'women', label: 'Women' },
+            { id: 'men', label: 'Men' },
+            { id: 'non_binary', label: 'Non-binary' },
+          ].map(opt => (
+            <button
+              key={opt.id}
+              onClick={() => onUpdatePreferences({ ...preferences, gender: opt.id as any })}
+              className={`px-5 py-2 rounded-xl border text-sm font-semibold transition-all ${
+                (preferences.gender ?? 'women') === opt.id
+                  ? 'bg-indigo-500/10 border-indigo-500 text-indigo-900 ring-2 ring-indigo-400/20'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
       </div>
 

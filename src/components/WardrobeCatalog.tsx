@@ -9,6 +9,7 @@ interface WardrobeCatalogProps {
   onUpdateItem: (item: WardrobeItem) => void;
   onDeleteItem: (id: string) => void;
   isAuthenticated?: boolean;
+  gender?: string;
 }
 
 const CATEGORIES: { id: Category | 'all'; label: string }[] = [
@@ -48,6 +49,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
   onUpdateItem,
   onDeleteItem,
   isAuthenticated = false,
+  gender,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
   const [selectedFormality, setSelectedFormality] = useState<Formality | 'all'>('all');
@@ -86,7 +88,7 @@ export const WardrobeCatalog: React.FC<WardrobeCatalogProps> = ({
     // Step 2: analyse with Gemini — extract metadata + generate retail image
     setIsAnalyzing(true);
     try {
-      const { metadata, cleanImageUrl } = await analyzeWardrobeImage(uploadedUrl);
+      const { metadata, cleanImageUrl } = await analyzeWardrobeImage(uploadedUrl, gender);
       setFormData(prev => ({
         ...prev,
         imageUrl: cleanImageUrl || prev.imageUrl,

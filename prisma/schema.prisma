@@ -56,6 +56,7 @@ model UserPreferences {
   favoriteColors         String[] @map("favorite_colors")
   dislikedMaterials      String[] @map("disliked_materials")
   feedbackCount          Int      @default(0) @map("feedback_count")
+  gender                 String?  @default("women") @map("gender")
   weights                Json
   updatedAt              DateTime @updatedAt @map("updated_at")
 

@@ -26,6 +26,33 @@ import * as api from './services/api';
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
 
+const SUGGESTION_LOG_KEY = 'sartorial_suggestion_log';
+
+function getRecentItemUsage(): Map<string, number> {
+  const raw = localStorage.getItem(SUGGESTION_LOG_KEY);
+  const log: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const usage = new Map<string, number>();
+  for (const [dateStr, itemIds] of Object.entries(log)) {
+    if (new Date(dateStr).getTime() >= cutoff) {
+      for (const id of itemIds) usage.set(id, (usage.get(id) ?? 0) + 1);
+    }
+  }
+  return usage;
+}
+
+function logSuggestionItems(itemIds: string[]): void {
+  const raw = localStorage.getItem(SUGGESTION_LOG_KEY);
+  const log: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+  const today = new Date().toISOString().slice(0, 10);
+  log[today] = [...new Set([...(log[today] ?? []), ...itemIds])];
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  for (const dateStr of Object.keys(log)) {
+    if (new Date(dateStr).getTime() < cutoff) delete log[dateStr];
+  }
+  localStorage.setItem(SUGGESTION_LOG_KEY, JSON.stringify(log));
+}
+
 export default function App() {
   // Navigation
   const [activeTab, setActiveTab] = useState<'stylist' | 'wardrobe' | 'shopper' | 'commute' | 'trainer'>('stylist');
@@ -325,13 +352,19 @@ export default function App() {
     icon: 'cloud-rain',
   };
 
+  const recentItemUsage = getRecentItemUsage();
   const outfitSuggestions = generateOutfitSuggestions(
     wardrobe,
     fallbackWeather,
     selectedMeeting.formality,
     preferences,
-    selectedMeeting
+    selectedMeeting,
+    recentItemUsage
   );
+  // Log suggested item IDs to enforce 2-per-7-day diversity limit
+  if (outfitSuggestions.length > 0) {
+    logSuggestionItems(outfitSuggestions.flatMap(o => o.items.map(i => i.id)));
+  }
 
   // Training handler — saves updated preferences to DB when authenticated
   const handleTrainPreference = async (feedback: {
@@ -442,6 +475,7 @@ export default function App() {
             onUpdateItem={handleUpdateItem}
             onDeleteItem={handleDeleteItem}
             isAuthenticated={!!user}
+            gender={preferences.gender}
           />
         )}
 

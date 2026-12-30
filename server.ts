@@ -274,6 +274,7 @@ Identified Wardrobe Gaps:
 ${gapsSummary || 'General capsule replenishment'}
 
 Client Preferences:
+- Style: ${preferences?.gender === 'men' ? 'Menswear — recommend only menswear brands, cuts, and silhouettes' : preferences?.gender === 'non_binary' ? 'Gender-neutral / unisex — recommend unisex or gender-neutral pieces' : 'Womenswear — recommend only womenswear brands, cuts, and silhouettes (e.g. Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories)'}
 - Warmth Lean: ${preferences?.warmthLean || 'balanced'}
 - Commute Walking Priority: ${preferences?.commuteComfortPriority ? 'Favors comfortable transit footwear' : 'Standard'}
 - Rain Tolerance: ${preferences?.rainToleranceThreshold ?? 30}% threshold
@@ -507,8 +508,9 @@ Each item in the array must have the following schema:
 // 4. Uploads the generated image to S3 and returns both
 app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) => {
   try {
-    const { imageUrl } = req.body;
+    const { imageUrl, gender } = req.body;
     if (!imageUrl) return res.status(400).json({ error: 'imageUrl required' });
+    const genderContext = gender === 'men' ? 'menswear' : gender === 'non_binary' ? 'gender-neutral/unisex' : 'womenswear';
 
     // Fetch uploaded image as base64 for Gemini inline data
     const imgRes = await fetch(imageUrl);
@@ -524,9 +526,9 @@ app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) =>
         parts: [
           { inlineData: { data: base64, mimeType } },
           {
-            text: `Analyse this clothing item and return ONLY a valid JSON object — no markdown, no explanation.
+            text: `Analyse this ${genderContext} clothing item and return ONLY a valid JSON object — no markdown, no explanation.
 {
-  "name": "retail-style product name (e.g. 'Navy Slim-Fit Wool Blazer')",
+  "name": "retail-style product name appropriate for ${genderContext} (e.g. 'Navy Slim-Fit Wool Blazer')",
   "category": "tops" | "bottoms" | "outerwear" | "footwear" | "accessories" | "one_piece",
   "subcategory": "specific garment type (e.g. blazer, t-shirt, chinos, chelsea boots, overcoat)",
   "formality": "casual" | "smart_casual" | "business_casual" | "business_formal" | "formal",

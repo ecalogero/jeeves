@@ -62,10 +62,10 @@ export interface WardrobeAnalysis {
   cleanImageUrl: string;
 }
 
-export async function analyzeWardrobeImage(imageUrl: string): Promise<WardrobeAnalysis> {
+export async function analyzeWardrobeImage(imageUrl: string, gender?: string): Promise<WardrobeAnalysis> {
   return apiFetch('/api/wardrobe/analyze-image', {
     method: 'POST',
-    body: JSON.stringify({ imageUrl }),
+    body: JSON.stringify({ imageUrl, gender }),
   });
 }
 
