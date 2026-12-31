@@ -85,6 +85,21 @@ export async function uploadWardrobeImage(file: File): Promise<{ url: string }> 
   return res.json();
 }
 
+// ── Shopper ───────────────────────────────────────────────────────────────────
+
+export async function fetchShopperRecommendations(body: {
+  meetings: any[];
+  wardrobe: any[];
+  preferences: any;
+  gaps: any[];
+  userQuery: string;
+}): Promise<{ recommendations: any[]; webSources: any[] }> {
+  return apiFetch('/api/shopper/recommendations', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 // ── Preferences ───────────────────────────────────────────────────────────────
 
 export async function getPreferences(): Promise<UserPreferences> {

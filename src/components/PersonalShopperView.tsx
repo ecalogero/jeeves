@@ -28,6 +28,7 @@ import {
   Category
 } from '../types';
 import { analyzeWardrobeGaps } from '../utils/shopperEngine';
+import { fetchShopperRecommendations } from '../services/api';
 
 interface PersonalShopperViewProps {
   wardrobe: WardrobeItem[];
@@ -63,36 +64,23 @@ export const PersonalShopperView: React.FC<PersonalShopperViewProps> = ({
   const [addedItemIds, setAddedItemIds] = useState<Set<string>>(new Set());
   const [lastConsultedQuery, setLastConsultedQuery] = useState<string>('');
 
-  // Fetch recommendations from server-side Gemini Search Grounded endpoint
+  // Fetch recommendations via authenticated API call
   const fetchRecommendations = async (customQuery?: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/shopper/recommendations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          meetings,
-          wardrobe,
-          preferences,
-          gaps: gapAnalysis.gaps,
-          userQuery: customQuery !== undefined ? customQuery : userQuery,
-        }),
+      const query = customQuery !== undefined ? customQuery : userQuery;
+      const data = await fetchShopperRecommendations({
+        meetings,
+        wardrobe,
+        preferences,
+        gaps: gapAnalysis.gaps,
+        userQuery: query,
       });
-
-      if (!response.ok) {
-        throw new Error(`Shopper agent service responded with ${response.status}`);
-      }
-
-      const data = await response.json();
       if (data.recommendations && Array.isArray(data.recommendations)) {
         setRecommendations(data.recommendations);
-        if (data.webSources) {
-          setWebSources(data.webSources);
-        }
-        setLastConsultedQuery(customQuery !== undefined ? customQuery : userQuery);
+        setWebSources(data.webSources ?? []);
+        setLastConsultedQuery(query);
       } else {
         throw new Error('Received invalid recommendations payload.');
       }
@@ -103,13 +91,6 @@ export const PersonalShopperView: React.FC<PersonalShopperViewProps> = ({
       setIsLoading(false);
     }
   };
-
-  // Initial fetch on mount if no recommendations exist
-  useEffect(() => {
-    if (recommendations.length === 0 && !isLoading) {
-      fetchRecommendations();
-    }
-  }, []);
 
   // Handle adding recommended item into active wardrobe catalog
   const handleAddRecToWardrobe = (rec: ShopperRecommendation) => {
@@ -138,12 +119,18 @@ export const PersonalShopperView: React.FC<PersonalShopperViewProps> = ({
     return recommendations.filter(r => r.category === selectedCategoryFilter);
   }, [recommendations, selectedCategoryFilter]);
 
-  // Quick prompt suggestions
-  const quickPrompts = [
-    { label: 'Waterproof Commuter Boots', query: 'Waterproof Chelsea boots with rubber Dainite sole for wet London commute' },
-    { label: 'Formal Camel Overcoat', query: 'Camel wool cashmere tailored overcoat for Canary Wharf executive meetings' },
-    { label: 'Lightweight Merino Knit', query: 'Fine gauge merino wool rollneck or crewneck sweater in charcoal or navy' },
-    { label: 'Travel Trousers', query: 'Wrinkle-resistant tailored stretch wool trousers for long transit days' },
+  // Gender-aware quick prompt suggestions
+  const isMen = preferences.gender === 'men';
+  const quickPrompts = isMen ? [
+    { label: 'Waterproof Chelsea Boots', query: 'Waterproof leather Chelsea boots with Dainite sole for wet London commute' },
+    { label: 'Camel Overcoat', query: 'Camel wool cashmere tailored overcoat for Canary Wharf executive meetings menswear' },
+    { label: 'Merino Rollneck', query: 'Fine gauge merino wool rollneck sweater in charcoal or navy menswear' },
+    { label: 'Travel Trousers', query: 'Wrinkle-resistant tailored stretch wool trousers for long transit days men' },
+  ] : [
+    { label: 'Waterproof Ankle Boots', query: 'Waterproof leather ankle boots with block heel for wet London commute women' },
+    { label: 'Smart Wool Coat', query: 'Tailored wool coat in camel or navy for professional London meetings women' },
+    { label: 'Merino Crewneck', query: 'Fine gauge merino wool crewneck or rollneck in neutral tones women' },
+    { label: 'Tailored Trousers', query: 'Wrinkle-resistant tailored wide-leg or straight trousers for commuting women' },
   ];
 
   return (
@@ -407,6 +394,26 @@ export const PersonalShopperView: React.FC<PersonalShopperViewProps> = ({
                 <div className="h-8 bg-slate-200 rounded w-1/2" />
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Empty state — prompt user to consult shopper */}
+        {!isLoading && recommendations.length === 0 && !error && (
+          <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 border-dashed space-y-4">
+            <ShoppingBag className="w-12 h-12 text-amber-400 mx-auto" />
+            <div>
+              <h3 className="font-serif font-bold text-lg text-slate-900">Ready to find your next piece?</h3>
+              <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+                Press <span className="font-semibold text-amber-700">Consult Shopper</span> above — Jeeves will search live retailers tailored to your profile, meetings, and wardrobe gaps.
+              </p>
+            </div>
+            <button
+              onClick={() => fetchRecommendations()}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-semibold px-6 py-3 rounded-xl transition-all shadow-md text-sm"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Consult Shopper Now</span>
+            </button>
           </div>
         )}
 

@@ -229,11 +229,13 @@ app.post('/api/shopper/recommendations', optionalAuth, async (req, res) => {
       userQuery = '',
     } = req.body;
 
+    const profileKey = `${preferences?.gender || 'women'}|${preferences?.budgetPerItem || '60_to_120'}|${(preferences?.preferredShops || []).sort().join(',')}`;
+
     // Check shopper cache for authenticated users
     const uid = (req as AuthRequest).uid;
     if (uid && process.env.DATABASE_URL && gaps.length > 0 && !userQuery) {
       const prisma = new PrismaClient();
-      const gapsHash = computeGapsHash(gaps);
+      const gapsHash = computeGapsHash(gaps, profileKey);
       const cached = await prisma.shopperCache.findFirst({
         where: { userId: uid, gapsHash, expiresAt: { gt: new Date() } },
       });
@@ -285,7 +287,7 @@ Client Preferences:
 ${userQuery ? `Client Specific Shopping Request: "${userQuery}"` : 'Client Objective: Recommend items that resolve their highest priority wardrobe gaps and prepare them for their upcoming calendar commitments and London weather.'}
 
 Search Grounding Instructions:
-Use Google Search to find authentic, real garment models currently available from reputable UK/international fashion brands and retailers (such as Barbour, Mackintosh, Reiss, COS, Arket, Sunspel, Grenson, Church's, Uniqlo, Selfridges, Mr Porter, Oliver Spencer, Private White V.C., etc.).
+${preferences?.preferredShops?.length > 0 ? `PRIORITY RETAILERS (always search these first): ${preferences.preferredShops.join(', ')}\n` : ''}Use Google Search to find authentic, real garment models currently available from ${preferences?.preferredShops?.length > 0 ? `the client's preferred retailers (${preferences.preferredShops.join(', ')}) and other ` : ''}reputable UK/international fashion ${preferences?.gender === 'men' ? 'menswear ' : preferences?.gender === 'non_binary' ? 'gender-neutral ' : 'womenswear '}brands and retailers (such as ${preferences?.gender === 'men' ? "Reiss, COS, Uniqlo, Charles Tyrwhitt, Paul Smith, Oliver Spencer, Church's, Grenson, John Lewis, Selfridges, Mr Porter" : preferences?.gender === 'non_binary' ? "COS, Arket, Uniqlo, & Other Stories, Toteme, Weekday, John Lewis, ASOS" : "Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories, John Lewis, Selfridges, Whistles, Phase Eight, L.K.Bennett"}).
 
 CRITICAL OUTPUT FORMAT:
 You MUST respond with a valid JSON array of recommended items inside a \`\`\`json markdown block. Do not include extra conversational text outside the JSON code block.
@@ -403,10 +405,12 @@ Each item in the array must have the following schema:
         };
       });
     } else {
-      // Curated fail-safe recommendations tailored to London commutes and business meetings
-      recommendations = [
+      const isMen = preferences?.gender === 'men';
+      const isNonBinary = preferences?.gender === 'non_binary';
+      // Curated fail-safe recommendations, gender-aware
+      recommendations = isMen ? [
         {
-          id: `rec-fallback-1`,
+          id: 'rec-fallback-1',
           title: 'Bonded Cotton Waterproof Trench Coat',
           brand: 'Mackintosh',
           category: 'outerwear',
@@ -420,14 +424,14 @@ Each item in the array must have the following schema:
           priceEstimate: '£695',
           retailer: 'Mackintosh Mayfair',
           reason: 'Defends suits and knitwear against London rainfall without compromising clean executive tailoring on commutes.',
-          searchQueryUrl: 'https://www.google.com/search?q=Mackintosh+Bonded+Cotton+Waterproof+Trench+Coat&tbm=shop',
+          searchQueryUrl: 'https://www.google.com/search?q=Mackintosh+Bonded+Cotton+Waterproof+Trench+Coat+mens&tbm=shop',
           sourceUrl: 'https://mackintosh.com',
           sourceTitle: 'Mackintosh Official',
           meetingFit: meetings[0]?.title || 'Executive Client Review',
         },
         {
-          id: `rec-fallback-2`,
-          title: 'Goodyear Welted Waterproof Dainite Sole Chelsea Boots',
+          id: 'rec-fallback-2',
+          title: 'Goodyear Welted Waterproof Chelsea Boots',
           brand: 'Loake 1880',
           category: 'footwear',
           subcategory: 'chelsea boots',
@@ -440,30 +444,91 @@ Each item in the array must have the following schema:
           priceEstimate: '£260',
           retailer: 'Loake Jermyn Street',
           reason: 'Dainite studded rubber soles provide slip-free traction on wet Tube platforms while keeping a sleek boardroom silhouette.',
-          searchQueryUrl: 'https://www.google.com/search?q=Loake+1880+Chatsworth+Chelsea+Boot+Dainite&tbm=shop',
+          searchQueryUrl: 'https://www.google.com/search?q=Loake+1880+Chelsea+Boot+Dainite+mens&tbm=shop',
           sourceUrl: 'https://www.loake.com',
           sourceTitle: 'Loake Shoemakers',
           meetingFit: 'Daily London Commute',
         },
         {
-          id: `rec-fallback-3`,
-          title: 'Fine Gauge Merino Wool Turtleneck',
+          id: 'rec-fallback-3',
+          title: 'Fine Gauge Merino Wool Rollneck',
           brand: 'John Smedley',
           category: 'tops',
           subcategory: 'knitwear',
           formality: 'business_casual',
           warmth: 3,
           weatherTags: ['breathable', 'all_weather'],
-          color: 'Charcoal Grey',
+          color: 'Charcoal',
           colorHex: '#374151',
           material: '100% Extra Fine Merino Wool',
           priceEstimate: '£215',
           retailer: 'John Smedley',
           reason: 'Ultra-refined 30-gauge knit that layers cleanly under a suit jacket for temperature-regulated Tube and office transit.',
-          searchQueryUrl: 'https://www.google.com/search?q=John+Smedley+Merino+Rollneck+Knitwear&tbm=shop',
+          searchQueryUrl: 'https://www.google.com/search?q=John+Smedley+Merino+Rollneck+mens&tbm=shop',
           sourceUrl: 'https://www.johnsmedley.com',
           sourceTitle: 'John Smedley London',
           meetingFit: 'Smart Casual strategy sessions',
+        },
+      ] : [
+        {
+          id: 'rec-fallback-1',
+          title: isNonBinary ? 'Relaxed Wool Blazer' : 'Tailored Wool Blazer',
+          brand: 'COS',
+          category: 'outerwear',
+          subcategory: 'blazer',
+          formality: 'business_casual',
+          warmth: 3,
+          weatherTags: ['all_weather'],
+          color: 'Navy',
+          colorHex: '#1e3a5f',
+          material: 'Wool Blend',
+          priceEstimate: '£195',
+          retailer: 'COS',
+          reason: 'A clean, well-cut blazer that elevates any outfit for London meetings while remaining comfortable for a Tube commute.',
+          searchQueryUrl: `https://www.google.com/search?q=COS+tailored+wool+blazer+${isNonBinary ? 'unisex' : 'women'}&tbm=shop`,
+          sourceUrl: 'https://www.cos.com',
+          sourceTitle: 'COS Official',
+          meetingFit: meetings[0]?.title || 'Business meetings',
+        },
+        {
+          id: 'rec-fallback-2',
+          title: 'Waterproof Leather Chelsea Boots',
+          brand: 'Reiss',
+          category: 'footwear',
+          subcategory: 'chelsea boots',
+          formality: 'smart_casual',
+          warmth: 3,
+          weatherTags: ['rain_friendly', 'all_weather'],
+          color: 'Black',
+          colorHex: '#1a1a1a',
+          material: 'Leather with Rubber Sole',
+          priceEstimate: '£225',
+          retailer: 'Reiss',
+          reason: 'Sleek ankle boots that handle wet London pavements and tube platforms while pairing with tailored trousers or midi skirts.',
+          searchQueryUrl: `https://www.google.com/search?q=Reiss+leather+chelsea+boots+${isNonBinary ? '' : 'women'}&tbm=shop`,
+          sourceUrl: 'https://www.reiss.com',
+          sourceTitle: 'Reiss Official',
+          meetingFit: 'Daily London Commute',
+        },
+        {
+          id: 'rec-fallback-3',
+          title: 'Fine Merino Wool Crewneck',
+          brand: 'ME+EM',
+          category: 'tops',
+          subcategory: 'knitwear',
+          formality: 'smart_casual',
+          warmth: 3,
+          weatherTags: ['breathable', 'all_weather'],
+          color: 'Camel',
+          colorHex: '#c8956c',
+          material: '100% Fine Merino Wool',
+          priceEstimate: '£165',
+          retailer: 'ME+EM',
+          reason: 'Luxuriously soft merino knit that layers under a blazer or coat for temperature-managed office and transit comfort.',
+          searchQueryUrl: 'https://www.google.com/search?q=ME+EM+merino+wool+crewneck+women&tbm=shop',
+          sourceUrl: 'https://www.meandem.com',
+          sourceTitle: 'ME+EM Official',
+          meetingFit: 'Smart Casual meetings',
         },
       ];
     }
@@ -472,7 +537,7 @@ Each item in the array must have the following schema:
     if (uid && process.env.DATABASE_URL && gaps.length > 0 && !userQuery && recommendations.length > 0) {
       try {
         const prisma = new PrismaClient();
-        const gapsHash = computeGapsHash(gaps);
+        const gapsHash = computeGapsHash(gaps, profileKey);
         await prisma.shopperCache.create({
           data: {
             userId: uid,

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Sliders, Sparkles, Thermometer, Shield, Heart, RotateCcw, Check, Footprints, Droplets, User } from 'lucide-react';
+import React, { useState } from 'react';
+import { Sliders, Sparkles, Thermometer, Shield, Heart, RotateCcw, Check, Footprints, Droplets, User, X, Plus } from 'lucide-react';
 import { UserPreferences, OutfitSuggestion, WardrobeItem, WeatherCondition } from '../types';
 import { generateOutfitSuggestions } from '../utils/outfitEngine';
 
@@ -22,6 +22,91 @@ const COLOR_OPTIONS = [
 ];
 
 const FABRIC_OPTIONS = ['Polyester', 'Synthetic Blends', 'Heavy Acrylic', 'Scratchy Wool', 'Linen', 'Silk'];
+
+const SUGGESTED_SHOPS: Record<string, string[]> = {
+  women: ['Reiss', 'ME+EM', 'COS', 'Arket', '& Other Stories', 'Jigsaw', 'Sezane', 'John Lewis', 'Selfridges', 'Whistles'],
+  men: ['Reiss', 'COS', 'Charles Tyrwhitt', 'Uniqlo', 'Paul Smith', 'Oliver Spencer', 'John Lewis', 'Selfridges', 'Mr Porter'],
+  non_binary: ['COS', 'Arket', 'Uniqlo', '& Other Stories', 'Toteme', 'Weekday', 'John Lewis', 'ASOS'],
+};
+
+function PreferredShopsInput({
+  shops,
+  gender,
+  onChange,
+}: {
+  shops: string[];
+  gender?: string;
+  onChange: (shops: string[]) => void;
+}) {
+  const [inputValue, setInputValue] = useState('');
+  const suggestions = SUGGESTED_SHOPS[gender ?? 'women'] ?? SUGGESTED_SHOPS.women;
+
+  const addShop = (name: string) => {
+    const trimmed = name.trim();
+    if (trimmed && !shops.includes(trimmed)) {
+      onChange([...shops, trimmed]);
+    }
+    setInputValue('');
+  };
+
+  const removeShop = (name: string) => onChange(shops.filter(s => s !== name));
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Preferred Shopping Websites</p>
+      <p className="text-xs text-slate-500">Jeeves will always search these retailers first when finding recommendations.</p>
+
+      {/* Added shops */}
+      {shops.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {shops.map(shop => (
+            <span
+              key={shop}
+              className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-300 text-indigo-900 text-xs font-semibold px-3 py-1.5 rounded-xl"
+            >
+              {shop}
+              <button onClick={() => removeShop(shop)} className="text-indigo-400 hover:text-indigo-700 transition-colors">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Text input */}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={inputValue}
+          onChange={e => setInputValue(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addShop(inputValue); } }}
+          placeholder="Type a shop name and press Enter..."
+          className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400"
+        />
+        <button
+          onClick={() => addShop(inputValue)}
+          disabled={!inputValue.trim()}
+          className="px-3 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 text-white rounded-xl transition-all"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Quick-add suggestions */}
+      <div className="flex flex-wrap gap-1.5">
+        {suggestions.filter(s => !shops.includes(s)).map(s => (
+          <button
+            key={s}
+            onClick={() => addShop(s)}
+            className="text-xs bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-600 hover:text-indigo-800 px-2.5 py-1 rounded-lg transition-all"
+          >
+            + {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
   preferences,
@@ -77,6 +162,7 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
       budgetPerItem: '60_to_120',
       skinTone: undefined,
       hairColor: undefined,
+      preferredShops: [],
       weights: {
         weatherWeight: 1.0,
         formalityWeight: 1.0,
@@ -314,6 +400,13 @@ export const PreferencesTrainer: React.FC<PreferencesTrainerProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Preferred Shopping Websites */}
+        <PreferredShopsInput
+          shops={preferences.preferredShops ?? []}
+          gender={preferences.gender}
+          onChange={shops => onUpdatePreferences({ ...preferences, preferredShops: shops })}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

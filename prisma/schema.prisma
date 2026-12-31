@@ -63,6 +63,7 @@ model UserPreferences {
   budgetPerItem          String?  @default("60_to_120") @map("budget_per_item")
   skinTone               String?  @map("skin_tone")
   hairColor              String?  @map("hair_color")
+  preferredShops         String[] @map("preferred_shops")
   weights                Json
   updatedAt              DateTime @updatedAt @map("updated_at")
 

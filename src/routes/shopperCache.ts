@@ -6,11 +6,11 @@ import { AuthRequest } from '../middleware/auth.js';
 const router = Router();
 const prisma = new PrismaClient();
 
-export function computeGapsHash(gaps: any[]): string {
+export function computeGapsHash(gaps: any[], profileKey?: string): string {
   const fingerprint = gaps
     .map((g: any) => `${g.type}:${g.suggestedCategory}:${g.severity}`)
     .sort()
-    .join('|');
+    .join('|') + (profileKey ? `||${profileKey}` : '');
   return createHash('sha256').update(fingerprint).digest('hex').slice(0, 16);
 }
 

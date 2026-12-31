@@ -79,6 +79,7 @@ export interface UserPreferences {
   budgetPerItem?: 'under_30' | '30_to_60' | '60_to_120' | 'over_120';
   skinTone?: string;  // e.g. "fair", "medium", "dark"
   hairColor?: string; // e.g. "blonde", "brunette", "black"
+  preferredShops?: string[]; // e.g. ["Reiss", "COS", "Arket"]
   weights: {
     weatherWeight: number;
     formalityWeight: number;

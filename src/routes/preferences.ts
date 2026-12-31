@@ -50,6 +50,7 @@ router.put('/', async (req, res: Response) => {
     budgetPerItem,
     skinTone,
     hairColor,
+    preferredShops,
     weights,
   } = req.body;
 
@@ -68,6 +69,7 @@ router.put('/', async (req, res: Response) => {
     budgetPerItem,
     skinTone,
     hairColor,
+    preferredShops: preferredShops ?? [],
     weights: weights ?? DEFAULT_WEIGHTS,
   };
 
