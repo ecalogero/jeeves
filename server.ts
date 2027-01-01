@@ -102,8 +102,12 @@ function unescapeIcs(s: string): string {
   return s.replace(/\\n/g, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
 }
 
-// Shared server-side GenAI client — uses Gemini API key
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Shared server-side GenAI client — uses Vertex AI via Application Default Credentials
+const ai = new GoogleGenAI({
+  vertexai: true,
+  project: process.env.GOOGLE_CLOUD_PROJECT,
+  location: process.env.GOOGLE_CLOUD_LOCATION ?? 'europe-west2',
+});
 
 // API endpoint for Virtual Outfit Try-On with Nano Banana
 app.post('/api/stylist/preview-outfit', async (req, res) => {
