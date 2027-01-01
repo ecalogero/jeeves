@@ -266,7 +266,7 @@ app.post('/api/shopper/recommendations', optionalAuth, async (req, res) => {
     const promptText = `You are "Jeeves Personal Shopper", an elite London personal stylist and luxury wardrobe acquisitions advisor.
 Your role is to analyze the client's upcoming calendar meetings, current wardrobe catalog, detected wardrobe gaps, and personal style preferences, then search the live web to recommend 3 to 5 real, commercially available clothing items to purchase.
 
-Client's Upcoming London Meetings:
+Client's Upcoming Meetings:
 ${meetingsSummary || 'General smart business commute & meetings'}
 
 Existing Wardrobe Inventory (${wardrobe.length} items):
@@ -314,28 +314,43 @@ Each item in the array must have the following schema:
 ]`;
 
     let response;
+    let geminiError: string | null = null;
     try {
       response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.0-flash',
         contents: promptText,
         config: {
           tools: [{ googleSearch: {} }],
         },
       });
     } catch (primaryErr: any) {
-      console.warn('Gemini search grounding attempt error, retrying without tools:', primaryErr);
+      const errMsg = primaryErr?.message || String(primaryErr);
+      console.error('[Shopper] Gemini search-grounded call failed:', errMsg);
+      geminiError = errMsg;
       try {
+        // Retry without search grounding (still returns AI recommendations)
         response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-2.0-flash',
           contents: promptText,
         });
+        geminiError = null; // retry succeeded
       } catch (retryErr: any) {
-        console.warn('Gemini fallback attempt failed:', retryErr);
+        const retryMsg = retryErr?.message || String(retryErr);
+        console.error('[Shopper] Gemini retry also failed:', retryMsg);
+        geminiError = retryMsg;
         response = null;
       }
     }
 
+    // Surface Gemini failure to caller instead of silently serving fallback items
+    if (!response && geminiError) {
+      return res.status(502).json({
+        error: `AI shopping service unavailable: ${geminiError}`,
+      });
+    }
+
     const responseText = response?.text || '';
+    console.log('[Shopper] Gemini response length:', responseText.length, 'chars');
     
     // Extract web search grounding citations if available
     const groundingChunks = (response?.candidates?.[0] as any)?.groundingMetadata?.groundingChunks || [];
@@ -363,9 +378,16 @@ Each item in the array must have the following schema:
         try {
           recommendations = JSON.parse(arrayMatch[0]);
         } catch (e) {
-          console.error('Failed secondary JSON array parse:', e);
+          console.error('[Shopper] Failed secondary JSON parse:', e);
         }
       }
+    }
+
+    if (!Array.isArray(recommendations) || recommendations.length === 0) {
+      console.error('[Shopper] Gemini returned no parseable recommendations. Raw response:', responseText.slice(0, 500));
+      return res.status(502).json({
+        error: 'AI returned no recommendations — the model may have refused or returned malformed output. Please try again.',
+      });
     }
 
     // Ensure IDs, valid categories, and attach grounding if available
@@ -404,133 +426,6 @@ Each item in the array must have the following schema:
           meetingFit: item.meetingFit || meetings[0]?.title || 'Upcoming business meetings',
         };
       });
-    } else {
-      const isMen = preferences?.gender === 'men';
-      const isNonBinary = preferences?.gender === 'non_binary';
-      // Curated fail-safe recommendations, gender-aware
-      recommendations = isMen ? [
-        {
-          id: 'rec-fallback-1',
-          title: 'Bonded Cotton Waterproof Trench Coat',
-          brand: 'Mackintosh',
-          category: 'outerwear',
-          subcategory: 'trench coat',
-          formality: 'business_casual',
-          warmth: 3,
-          weatherTags: ['rain_friendly', 'all_weather'],
-          color: 'Navy',
-          colorHex: '#0f172a',
-          material: '100% Waterproof Bonded Cotton',
-          priceEstimate: '£695',
-          retailer: 'Mackintosh Mayfair',
-          reason: 'Defends suits and knitwear against London rainfall without compromising clean executive tailoring on commutes.',
-          searchQueryUrl: 'https://www.google.com/search?q=Mackintosh+Bonded+Cotton+Waterproof+Trench+Coat+mens&tbm=shop',
-          sourceUrl: 'https://mackintosh.com',
-          sourceTitle: 'Mackintosh Official',
-          meetingFit: meetings[0]?.title || 'Executive Client Review',
-        },
-        {
-          id: 'rec-fallback-2',
-          title: 'Goodyear Welted Waterproof Chelsea Boots',
-          brand: 'Loake 1880',
-          category: 'footwear',
-          subcategory: 'chelsea boots',
-          formality: 'smart_casual',
-          warmth: 3,
-          weatherTags: ['rain_friendly', 'all_weather'],
-          color: 'Dark Brown',
-          colorHex: '#3b2219',
-          material: 'Waxed Calf Leather & Dainite Rubber',
-          priceEstimate: '£260',
-          retailer: 'Loake Jermyn Street',
-          reason: 'Dainite studded rubber soles provide slip-free traction on wet Tube platforms while keeping a sleek boardroom silhouette.',
-          searchQueryUrl: 'https://www.google.com/search?q=Loake+1880+Chelsea+Boot+Dainite+mens&tbm=shop',
-          sourceUrl: 'https://www.loake.com',
-          sourceTitle: 'Loake Shoemakers',
-          meetingFit: 'Daily London Commute',
-        },
-        {
-          id: 'rec-fallback-3',
-          title: 'Fine Gauge Merino Wool Rollneck',
-          brand: 'John Smedley',
-          category: 'tops',
-          subcategory: 'knitwear',
-          formality: 'business_casual',
-          warmth: 3,
-          weatherTags: ['breathable', 'all_weather'],
-          color: 'Charcoal',
-          colorHex: '#374151',
-          material: '100% Extra Fine Merino Wool',
-          priceEstimate: '£215',
-          retailer: 'John Smedley',
-          reason: 'Ultra-refined 30-gauge knit that layers cleanly under a suit jacket for temperature-regulated Tube and office transit.',
-          searchQueryUrl: 'https://www.google.com/search?q=John+Smedley+Merino+Rollneck+mens&tbm=shop',
-          sourceUrl: 'https://www.johnsmedley.com',
-          sourceTitle: 'John Smedley London',
-          meetingFit: 'Smart Casual strategy sessions',
-        },
-      ] : [
-        {
-          id: 'rec-fallback-1',
-          title: isNonBinary ? 'Relaxed Wool Blazer' : 'Tailored Wool Blazer',
-          brand: 'COS',
-          category: 'outerwear',
-          subcategory: 'blazer',
-          formality: 'business_casual',
-          warmth: 3,
-          weatherTags: ['all_weather'],
-          color: 'Navy',
-          colorHex: '#1e3a5f',
-          material: 'Wool Blend',
-          priceEstimate: '£195',
-          retailer: 'COS',
-          reason: 'A clean, well-cut blazer that elevates any outfit for London meetings while remaining comfortable for a Tube commute.',
-          searchQueryUrl: `https://www.google.com/search?q=COS+tailored+wool+blazer+${isNonBinary ? 'unisex' : 'women'}&tbm=shop`,
-          sourceUrl: 'https://www.cos.com',
-          sourceTitle: 'COS Official',
-          meetingFit: meetings[0]?.title || 'Business meetings',
-        },
-        {
-          id: 'rec-fallback-2',
-          title: 'Waterproof Leather Chelsea Boots',
-          brand: 'Reiss',
-          category: 'footwear',
-          subcategory: 'chelsea boots',
-          formality: 'smart_casual',
-          warmth: 3,
-          weatherTags: ['rain_friendly', 'all_weather'],
-          color: 'Black',
-          colorHex: '#1a1a1a',
-          material: 'Leather with Rubber Sole',
-          priceEstimate: '£225',
-          retailer: 'Reiss',
-          reason: 'Sleek ankle boots that handle wet London pavements and tube platforms while pairing with tailored trousers or midi skirts.',
-          searchQueryUrl: `https://www.google.com/search?q=Reiss+leather+chelsea+boots+${isNonBinary ? '' : 'women'}&tbm=shop`,
-          sourceUrl: 'https://www.reiss.com',
-          sourceTitle: 'Reiss Official',
-          meetingFit: 'Daily London Commute',
-        },
-        {
-          id: 'rec-fallback-3',
-          title: 'Fine Merino Wool Crewneck',
-          brand: 'ME+EM',
-          category: 'tops',
-          subcategory: 'knitwear',
-          formality: 'smart_casual',
-          warmth: 3,
-          weatherTags: ['breathable', 'all_weather'],
-          color: 'Camel',
-          colorHex: '#c8956c',
-          material: '100% Fine Merino Wool',
-          priceEstimate: '£165',
-          retailer: 'ME+EM',
-          reason: 'Luxuriously soft merino knit that layers under a blazer or coat for temperature-managed office and transit comfort.',
-          searchQueryUrl: 'https://www.google.com/search?q=ME+EM+merino+wool+crewneck+women&tbm=shop',
-          sourceUrl: 'https://www.meandem.com',
-          sourceTitle: 'ME+EM Official',
-          meetingFit: 'Smart Casual meetings',
-        },
-      ];
     }
 
     // Save to cache for authenticated users
