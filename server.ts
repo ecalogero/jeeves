@@ -106,7 +106,7 @@ function unescapeIcs(s: string): string {
 const ai = new GoogleGenAI({
   vertexai: true,
   project: process.env.GOOGLE_CLOUD_PROJECT,
-  location: process.env.GOOGLE_CLOUD_LOCATION ?? 'europe-west2',
+  location: process.env.GOOGLE_CLOUD_LOCATION ?? 'europe-west1',
 });
 
 // API endpoint for Virtual Outfit Try-On with Nano Banana
