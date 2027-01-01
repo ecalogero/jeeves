@@ -106,7 +106,7 @@ function unescapeIcs(s: string): string {
 const ai = new GoogleGenAI({
   vertexai: true,
   project: process.env.GOOGLE_CLOUD_PROJECT,
-  location: process.env.GOOGLE_CLOUD_LOCATION ?? 'europe-west1',
+  location: process.env.GOOGLE_CLOUD_LOCATION ?? 'us-central1',
 });
 
 // API endpoint for Virtual Outfit Try-On with Nano Banana
@@ -162,14 +162,14 @@ CRITICAL INSTRUCTIONS:
     let response;
     try {
       response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite-image',
+        model: 'gemini-2.5-flash',
         contents: { parts },
         config: { responseModalities: ['IMAGE', 'TEXT'] },
       });
     } catch (modelErr: any) {
       console.warn('Primary image model attempt error:', modelErr);
       response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         contents: { parts },
       });
     }
@@ -321,7 +321,7 @@ Each item in the array must have the following schema:
     let geminiError: string | null = null;
     try {
       response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         contents: promptText,
         config: {
           tools: [{ googleSearch: {} }],
@@ -334,7 +334,7 @@ Each item in the array must have the following schema:
       try {
         // Retry without search grounding (still returns AI recommendations)
         response = await ai.models.generateContent({
-          model: 'gemini-2.0-flash',
+          model: 'gemini-2.5-flash',
           contents: promptText,
         });
         geminiError = null; // retry succeeded
@@ -486,7 +486,7 @@ app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) =>
 
     // ── 1. Metadata extraction ───────────────────────────────────────────────
     const metadataRes = await ai.models.generateContent({
-      model: 'gemini-2.0-flash',
+      model: 'gemini-2.5-flash',
       contents: {
         parts: [
           { inlineData: { data: base64, mimeType } },
@@ -522,7 +522,7 @@ app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) =>
 
     try {
       const imgGenRes = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite-image',
+        model: 'gemini-2.5-flash',
         contents: {
           parts: [
             { inlineData: { data: base64, mimeType } },
