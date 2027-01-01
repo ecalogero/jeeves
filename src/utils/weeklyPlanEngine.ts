@@ -80,6 +80,9 @@ export function buildWeeklyFashionPlan(
   let totalMeetingsCount = 0;
   let daysWithMeetingsCount = 0;
 
+  // Track tops/bottoms used per day to enforce 2-consecutive-day limit
+  const topBottomByDay = new Map<number, Set<string>>();
+
   for (let offset = 0; offset < 7; offset++) {
     const dayDate = new Date(startDate);
     dayDate.setDate(dayDate.getDate() + offset);
@@ -113,8 +116,18 @@ export function buildWeeklyFashionPlan(
       formalDaysCount++;
     }
 
+    // Compute which tops/bottoms to exclude (appeared on 2 consecutive prior days)
+    const excludedForDay = new Set<string>();
+    if (offset >= 2) {
+      const twoDaysAgo = topBottomByDay.get(offset - 2) ?? new Set<string>();
+      const yesterday  = topBottomByDay.get(offset - 1) ?? new Set<string>();
+      for (const id of twoDaysAgo) {
+        if (yesterday.has(id)) excludedForDay.add(id);
+      }
+    }
+
     // Generate outfit recommendations for this day
-    const suggestions = generateOutfitSuggestions(wardrobe, dayWeather, dayFormality, preferences);
+    const suggestions = generateOutfitSuggestions(wardrobe, dayWeather, dayFormality, preferences, undefined, undefined, excludedForDay);
 
     // Selected outfit (respect user custom selection if exists, else first recommendation)
     let selectedOutfit = suggestions[0];
@@ -126,6 +139,12 @@ export function buildWeeklyFashionPlan(
 
     if (selectedOutfit) {
       selectedOutfit.items.forEach(item => usedGarmentIds.add(item.id));
+      // Record tops/bottoms from selected outfit for inter-day diversity tracking
+      topBottomByDay.set(offset, new Set(
+        selectedOutfit.items
+          .filter(i => i.category === 'tops' || i.category === 'bottoms')
+          .map(i => i.id)
+      ));
     }
 
     days.push({

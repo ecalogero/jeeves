@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { User } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { DepartureAlertBanner } from './components/DepartureAlertBanner';
@@ -352,19 +352,25 @@ export default function App() {
     icon: 'cloud-rain',
   };
 
-  const recentItemUsage = getRecentItemUsage();
-  const outfitSuggestions = generateOutfitSuggestions(
-    wardrobe,
-    fallbackWeather,
-    selectedMeeting.formality,
-    preferences,
-    selectedMeeting,
-    recentItemUsage
-  );
-  // Log suggested item IDs to enforce 2-per-7-day diversity limit
-  if (outfitSuggestions.length > 0) {
-    logSuggestionItems(outfitSuggestions.flatMap(o => o.items.map(i => i.id)));
-  }
+  const outfitSuggestions = useMemo(() => {
+    const recentItemUsage = getRecentItemUsage();
+    return generateOutfitSuggestions(
+      wardrobe,
+      fallbackWeather,
+      selectedMeeting.formality,
+      preferences,
+      selectedMeeting,
+      recentItemUsage
+    );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wardrobe, fallbackWeather, selectedMeeting, preferences]);
+
+  // Log suggested item IDs to enforce 2-per-7-day cross-week diversity
+  useEffect(() => {
+    if (outfitSuggestions.length > 0) {
+      logSuggestionItems(outfitSuggestions.flatMap(o => o.items.map(i => i.id)));
+    }
+  }, [outfitSuggestions]);
 
   // Training handler — saves updated preferences to DB when authenticated
   const handleTrainPreference = async (feedback: {

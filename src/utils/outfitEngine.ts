@@ -35,7 +35,8 @@ export function scoreItem(
   weather: WeatherCondition,
   targetFormality: Formality,
   preferences: UserPreferences,
-  recentItemUsage?: Map<string, number>
+  recentItemUsage?: Map<string, number>,
+  excludedItemIds?: Set<string>
 ): number {
   let score = 50;
 
@@ -86,6 +87,11 @@ export function scoreItem(
     score -= 60;
   }
 
+  // Hard exclusion: worn on 2+ consecutive days in this week's plan
+  if (excludedItemIds?.has(item.id)) {
+    return -999;
+  }
+
   return score;
 }
 
@@ -98,7 +104,8 @@ export function generateOutfitSuggestions(
   meetingFormality: Formality,
   preferences: UserPreferences,
   meetingContext?: Meeting | string,
-  recentItemUsage?: Map<string, number>
+  recentItemUsage?: Map<string, number>,
+  excludedItemIds?: Set<string>
 ): OutfitSuggestion[] {
   if (!wardrobe || wardrobe.length === 0) return [];
 
@@ -349,7 +356,7 @@ export function generateOutfitSuggestions(
 
   // Rank individual items
   const rank = (items: WardrobeItem[]) =>
-    [...items].sort((a, b) => scoreItem(b, weather, meetingFormality, preferences, recentItemUsage) - scoreItem(a, weather, meetingFormality, preferences, recentItemUsage));
+    [...items].sort((a, b) => scoreItem(b, weather, meetingFormality, preferences, recentItemUsage, excludedItemIds) - scoreItem(a, weather, meetingFormality, preferences, recentItemUsage, excludedItemIds));
 
   const rankedTops = rank(tops);
   const rankedBottoms = rank(bottoms);
