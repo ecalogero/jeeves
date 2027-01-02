@@ -58,6 +58,25 @@ router.post('/upload-image', upload.single('image'), async (req, res: Response) 
   return res.json({ url });
 });
 
+/** Extract only the permitted wardrobe fields from client input (M2 — allowlist over blacklist) */
+function pickWardrobeFields(body: any) {
+  return {
+    name:        typeof body.name === 'string'   ? body.name.slice(0, 200)  : undefined,
+    category:    typeof body.category === 'string'   ? body.category.slice(0, 50)   : undefined,
+    subcategory: typeof body.subcategory === 'string' ? body.subcategory.slice(0, 50) : undefined,
+    formality:   typeof body.formality === 'string'  ? body.formality.slice(0, 50)  : undefined,
+    color:       typeof body.color === 'string'   ? body.color.slice(0, 50)   : undefined,
+    colorHex:    typeof body.colorHex === 'string' ? body.colorHex.slice(0, 10) : undefined,
+    material:    typeof body.material === 'string'  ? body.material.slice(0, 200)  : undefined,
+    warmth:      typeof body.warmth === 'number'   ? body.warmth   : undefined,
+    weatherTags: Array.isArray(body.weatherTags)  ? body.weatherTags  : undefined,
+    imageUrl:    typeof body.imageUrl === 'string'  ? body.imageUrl   : undefined,
+    brand:       typeof body.brand === 'string'    ? body.brand.slice(0, 100)   : undefined,
+    purchaseUrl: typeof body.purchaseUrl === 'string' ? body.purchaseUrl : undefined,
+    notes:       typeof body.notes === 'string'   ? body.notes.slice(0, 500)  : undefined,
+  };
+}
+
 // GET /api/wardrobe
 router.get('/', async (req, res: Response) => {
   const authReq = req as AuthRequest;
@@ -65,6 +84,7 @@ router.get('/', async (req, res: Response) => {
   const items = await prisma.wardrobeItem.findMany({
     where: { userId: authReq.uid },
     orderBy: { createdAt: 'desc' },
+    take: 500, // L1 — prevent unbounded queries
   });
   res.json(items);
 });
@@ -73,7 +93,7 @@ router.get('/', async (req, res: Response) => {
 router.post('/', async (req, res: Response) => {
   const authReq = req as AuthRequest;
   await ensureUser(authReq);
-  const { id: _id, createdAt: _c, updatedAt: _u, userId: _uid, ...data } = req.body;
+  const data = pickWardrobeFields(req.body);
   const item = await prisma.wardrobeItem.create({
     data: { ...data, userId: authReq.uid },
   });
@@ -84,10 +104,10 @@ router.post('/', async (req, res: Response) => {
 router.post('/bulk', async (req, res: Response) => {
   const authReq = req as AuthRequest;
   await ensureUser(authReq);
-  const items: any[] = req.body.items ?? [];
+  const items: any[] = (req.body.items ?? []).slice(0, 500);
   const created = await Promise.all(
-    items.map(({ id: _id, createdAt: _c, updatedAt: _u, userId: _uid, ...data }: any) =>
-      prisma.wardrobeItem.create({ data: { ...data, userId: authReq.uid } })
+    items.map((item: any) =>
+      prisma.wardrobeItem.create({ data: { ...pickWardrobeFields(item), userId: authReq.uid } })
     )
   );
   res.json(created);
@@ -100,7 +120,7 @@ router.put('/:id', async (req, res: Response) => {
     where: { id: req.params.id, userId: authReq.uid },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
-  const { id: _id, createdAt: _c, updatedAt: _u, userId: _uid, ...data } = req.body;
+  const data = pickWardrobeFields(req.body);
   const item = await prisma.wardrobeItem.update({
     where: { id: req.params.id },
     data,

@@ -10,13 +10,24 @@ router.post('/', async (req, res: Response) => {
   const { uid } = req as AuthRequest;
   const { meetingTitle, meetingLocation, meetingFormality, wornAt, itemIds, feedback } = req.body;
 
+  // Validate wornAt is a parseable date string before storing (L3)
+  let wornAtDate: Date;
+  if (wornAt !== undefined && wornAt !== null) {
+    wornAtDate = new Date(wornAt);
+    if (isNaN(wornAtDate.getTime())) {
+      return res.status(400).json({ error: 'Invalid wornAt date' });
+    }
+  } else {
+    wornAtDate = new Date();
+  }
+
   const entry = await prisma.outfitHistory.create({
     data: {
       userId: uid,
       meetingTitle,
       meetingLocation,
       meetingFormality,
-      wornAt: new Date(wornAt ?? Date.now()),
+      wornAt: wornAtDate,
       itemIds: itemIds ?? [],
       feedback: feedback ?? null,
     },

@@ -6,6 +6,9 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import { PrismaClient } from '@prisma/client';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { verifyFirebaseToken, AuthRequest } from './src/middleware/auth.js';
 import wardrobeRouter from './src/routes/wardrobe.js';
 import preferencesRouter from './src/routes/preferences.js';
@@ -19,6 +22,69 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = parseInt(process.env.PORT || '3000', 10);
+
+// ── Security middleware ────────────────────────────────────────────────────────
+app.use(helmet());
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',')
+    : ['https://jeeves-349349424398.europe-west2.run.app'],
+  credentials: true,
+}));
+
+// ── Rate limiting for AI endpoints (per user or per IP) ──────────────────────
+const aiLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req as AuthRequest).uid ?? (req.ip || 'anon'),
+  message: { error: 'Too many requests, please try again in a minute.' },
+});
+
+// ── Input sanitisation helpers ────────────────────────────────────────────────
+/**
+ * Strip characters that can be used to hijack LLM prompts:
+ * newlines, carriage returns, and markdown-style separators.
+ */
+function sanitiseForPrompt(value: unknown, maxLength = 300): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\r\n]+/g, ' ')       // collapse newlines
+    .replace(/`{3,}/g, '')          // remove triple-backtick fences
+    .replace(/---+/g, '')           // remove horizontal rules
+    .slice(0, maxLength)
+    .trim();
+}
+
+/**
+ * Validate a URL before server-side fetch.
+ * Throws on disallowed schemes or internal hosts.
+ */
+function validateFetchUrl(raw: string): URL {
+  const parsed = new URL(raw); // throws on malformed URLs
+  if (!['https:', 'http:'].includes(parsed.protocol)) {
+    throw new Error('Invalid URL scheme');
+  }
+  const disallowedHosts = [
+    'metadata.google.internal',
+    '169.254.169.254',
+    'localhost',
+    '127.0.0.1',
+    '::1',
+    '0.0.0.0',
+    '169.254.',
+    'fd00.',
+    'fc00.',
+    '10.',
+    '172.16.',
+    '192.168.',
+  ];
+  if (disallowedHosts.some(h => parsed.hostname === h || parsed.hostname.startsWith(h))) {
+    throw new Error('Disallowed host');
+  }
+  return parsed;
+}
 
 // Allow large payloads for user photos
 app.use(express.json({ limit: '35mb' }));
@@ -35,18 +101,26 @@ if (process.env.DATABASE_URL) {
 
 // ── iCal proxy ────────────────────────────────────────────────────────────────
 // Fetches and parses a remote .ics file server-side to avoid CORS issues
-app.get('/api/ical-proxy', async (req, res) => {
-  const url = req.query.url as string;
-  if (!url) return res.status(400).json({ error: 'url query param is required' });
+app.get('/api/ical-proxy', verifyFirebaseToken, async (req, res) => {
+  const rawUrl = req.query.url as string;
+  if (!rawUrl) return res.status(400).json({ error: 'url query param is required' });
+
+  let validatedUrl: URL;
+  try {
+    validatedUrl = validateFetchUrl(rawUrl);
+  } catch {
+    return res.status(400).json({ error: 'Invalid or disallowed URL' });
+  }
 
   try {
-    const icsRes = await fetch(url, { headers: { 'User-Agent': 'Jeeves/1.0' } });
-    if (!icsRes.ok) return res.status(502).json({ error: `Upstream fetch failed: ${icsRes.status}` });
+    const icsRes = await fetch(validatedUrl.toString(), { headers: { 'User-Agent': 'Jeeves/1.0' } });
+    if (!icsRes.ok) return res.status(502).json({ error: 'Upstream calendar fetch failed' });
     const text = await icsRes.text();
     const events = parseIcs(text);
     return res.json(events);
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    console.error('[iCal proxy] error:', err);
+    return res.status(500).json({ error: 'Failed to fetch calendar' });
   }
 });
 
@@ -109,8 +183,10 @@ const ai = new GoogleGenAI({
   location: process.env.GOOGLE_CLOUD_LOCATION ?? 'us-central1',
 });
 
+const VALID_FORMALITIES = new Set(['casual', 'smart_casual', 'business_casual', 'business_formal', 'formal']);
+
 // API endpoint for Virtual Outfit Try-On with Nano Banana
-app.post('/api/stylist/preview-outfit', async (req, res) => {
+app.post('/api/stylist/preview-outfit', aiLimiter, async (req, res) => {
   try {
     const {
       userPhotoBase64,
@@ -126,18 +202,25 @@ app.post('/api/stylist/preview-outfit', async (req, res) => {
       return res.status(400).json({ error: 'User photo is required.' });
     }
 
+    // Sanitise all user-controlled strings before LLM interpolation (C2)
+    const safeOutfitTitle    = sanitiseForPrompt(outfitTitle, 100) || 'The Polished Look';
+    const safeOutfitSubtitle = sanitiseForPrompt(outfitSubtitle, 100);
+    const safeItemsDesc      = sanitiseForPrompt(itemsDescription, 500);
+    const safeMeetingTitle   = sanitiseForPrompt(meetingTitle, 100) || 'Executive Meeting';
+    const safeFormality      = VALID_FORMALITIES.has(formality) ? formality : 'smart_casual';
+
     // Strip data URL prefix if included
     const cleanBase64 = userPhotoBase64.replace(/^data:image\/[a-z]+;base64,/, '');
 
     const promptText = `You are a world-class luxury fashion photographer and virtual tailor.
 Take the person in the provided input photo and generate a stunning, photorealistic fashion editorial portrait of them naturally wearing this exact curated outfit ensemble:
 
-Outfit Title: ${outfitTitle || 'The Polished Look'}
-Subtitle: ${outfitSubtitle || ''}
-Occasion: ${meetingTitle || 'Executive Meeting'} (${formality || 'Smart'} dress code)
+Outfit Title: ${safeOutfitTitle}
+Subtitle: ${safeOutfitSubtitle}
+Occasion: ${safeMeetingTitle} (${safeFormality} dress code)
 
 Complete Ensemble to dress the user in:
-${itemsDescription}
+${safeItemsDesc}
 
 CRITICAL INSTRUCTIONS:
 1. Identity & Likeness: Preserve the person's face, facial features, hair color/style, eye shape, skin tone, body build, and identity accurately from the input reference photo.
@@ -203,27 +286,25 @@ CRITICAL INSTRUCTIONS:
   } catch (err: any) {
     console.error('Outfit preview generation error:', err);
     return res.status(500).json({
-      error: err.message || 'Failed to generate outfit preview with Nano Banana.',
+      error: 'Failed to generate outfit preview.',
     });
   }
 });
 
-// Optional auth middleware — attaches uid if a valid token is present, otherwise continues
+// Optional auth middleware — attaches uid if a valid token is present.
+// If a Bearer token is supplied but fails verification, the request is rejected (H3).
 async function optionalAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   const authHeader = req.headers.authorization;
-  if (authHeader?.startsWith('Bearer ') && process.env.DATABASE_URL) {
-    try {
-      await verifyFirebaseToken(req, res, next);
-    } catch {
-      next();
-    }
+  if (authHeader?.startsWith('Bearer ')) {
+    // Token present — must be valid, otherwise reject
+    await verifyFirebaseToken(req, res, next);
   } else {
     next();
   }
 }
 
 // API endpoint for Personal Shopper Agent with Google Search Grounding
-app.post('/api/shopper/recommendations', optionalAuth, async (req, res) => {
+app.post('/api/shopper/recommendations', optionalAuth, aiLimiter, async (req, res) => {
   try {
     const {
       meetings = [],
@@ -254,18 +335,88 @@ app.post('/api/shopper/recommendations', optionalAuth, async (req, res) => {
       }
     }
 
+    // Sanitise all user-provided strings before LLM prompt interpolation (C1)
     const meetingsSummary = meetings
       .slice(0, 7)
-      .map((m: any) => `- "${m.title}" (${m.formality}, at ${m.location}) on ${m.startTime?.split('T')[0] || 'Upcoming'}`)
+      .map((m: any) => {
+        const title    = sanitiseForPrompt(m.title, 80);
+        const location = sanitiseForPrompt(m.location, 80);
+        const formality = VALID_FORMALITIES.has(m.formality) ? m.formality : 'casual';
+        const date = typeof m.startTime === 'string' ? m.startTime.split('T')[0] : 'Upcoming';
+        return `- "${title}" (${formality}, at ${location}) on ${date}`;
+      })
       .join('\n');
 
     const wardrobeSummary = wardrobe
-      .map((i: any) => `- ${i.name} (${i.category}/${i.subcategory}, ${i.formality}, ${i.color}, warmth: ${i.warmth}/5, weather: ${i.weatherTags?.join(',') || 'none'})`)
+      .slice(0, 100)
+      .map((i: any) => {
+        const name       = sanitiseForPrompt(i.name, 80);
+        const category   = sanitiseForPrompt(i.category, 30);
+        const subcategory = sanitiseForPrompt(i.subcategory, 30);
+        const formality  = VALID_FORMALITIES.has(i.formality) ? i.formality : 'casual';
+        const color      = sanitiseForPrompt(i.color, 30);
+        const warmth     = typeof i.warmth === 'number' ? Math.max(1, Math.min(5, i.warmth)) : '?';
+        const tags       = Array.isArray(i.weatherTags)
+          ? i.weatherTags.map((t: any) => sanitiseForPrompt(t, 20)).join(',')
+          : 'none';
+        return `- ${name} (${category}/${subcategory}, ${formality}, ${color}, warmth: ${warmth}/5, weather: ${tags})`;
+      })
       .join('\n');
 
     const gapsSummary = gaps
-      .map((g: any) => `- [${g.severity.toUpperCase()}] ${g.title}: ${g.description}`)
+      .slice(0, 20)
+      .map((g: any) => {
+        const title = sanitiseForPrompt(g.title, 80);
+        const desc  = sanitiseForPrompt(g.description, 150);
+        const severity = sanitiseForPrompt(g.severity, 20).toUpperCase();
+        return `- [${severity}] ${title}: ${desc}`;
+      })
       .join('\n');
+
+    // Sanitise preference fields before prompt interpolation (C1/M1)
+    const VALID_GENDERS = new Set(['women', 'men', 'non_binary']);
+    const VALID_AGE_GROUPS = new Set(['child', '20s_30s', '40s_50s', '60s_plus']);
+    const VALID_BUDGETS = new Set(['under_30', '30_to_60', '60_to_120', 'over_120']);
+    const VALID_WARMTH_LEANS = new Set(['cold', 'balanced', 'warm']);
+
+    const safeGender     = VALID_GENDERS.has(preferences?.gender) ? preferences.gender : 'women';
+    const safeAgeGroup   = VALID_AGE_GROUPS.has(preferences?.ageGroup) ? preferences.ageGroup : null;
+    const safeBudget     = VALID_BUDGETS.has(preferences?.budgetPerItem) ? preferences.budgetPerItem : '60_to_120';
+    const safeWarmthLean = VALID_WARMTH_LEANS.has(preferences?.warmthLean) ? preferences.warmthLean : 'balanced';
+    const safeSkinTone   = sanitiseForPrompt(preferences?.skinTone, 50);
+    const safeHairColor  = sanitiseForPrompt(preferences?.hairColor, 50);
+    const safeDressSize  = sanitiseForPrompt(preferences?.dressSize, 20);
+    const safeShoeSize   = sanitiseForPrompt(preferences?.shoeSize, 20);
+    const safeUserQuery  = sanitiseForPrompt(userQuery, 300);
+    const safeShops      = Array.isArray(preferences?.preferredShops)
+      ? preferences.preferredShops.map((s: any) => sanitiseForPrompt(s, 50)).filter(Boolean)
+      : [];
+    const safeFavColors  = Array.isArray(preferences?.favoriteColors)
+      ? preferences.favoriteColors.map((c: any) => sanitiseForPrompt(c, 30)).filter(Boolean)
+      : ['Navy', 'Charcoal', 'Neutral'];
+    const safeDislikedMaterials = Array.isArray(preferences?.dislikedMaterials)
+      ? preferences.dislikedMaterials.map((m: any) => sanitiseForPrompt(m, 30)).filter(Boolean)
+      : [];
+
+    const ageGroupLabel: Record<string, string> = {
+      child: 'Child / Teen', '20s_30s': '20s–30s', '40s_50s': '40s–50s', '60s_plus': '60s+',
+    };
+    const budgetLabel: Record<string, string> = {
+      under_30: 'Under £30 per item — STRICTLY only recommend items under £30',
+      '30_to_60': '£30–£60 per item — STRICTLY only recommend items in this price range',
+      over_120: '£120+ per item — premium and luxury items welcome',
+      '60_to_120': '£60–£120 per item — mid-market to premium',
+    };
+    const genderLabel: Record<string, string> = {
+      men: 'Menswear — recommend only menswear brands, cuts, and silhouettes',
+      non_binary: 'Gender-neutral / unisex — recommend unisex or gender-neutral pieces',
+      women: 'Womenswear — recommend only womenswear brands, cuts, and silhouettes (e.g. Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories)',
+    };
+    const retailersBySex: Record<string, string> = {
+      men: "Reiss, COS, Uniqlo, Charles Tyrwhitt, Paul Smith, Oliver Spencer, Church's, Grenson, John Lewis, Selfridges, Mr Porter",
+      non_binary: 'COS, Arket, Uniqlo, & Other Stories, Toteme, Weekday, John Lewis, ASOS',
+      women: 'Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories, John Lewis, Selfridges, Whistles, Phase Eight, L.K.Bennett',
+    };
 
     const promptText = `You are "Jeeves Personal Shopper", an elite London personal stylist and luxury wardrobe acquisitions advisor.
 Your role is to analyze the client's upcoming calendar meetings, current wardrobe catalog, detected wardrobe gaps, and personal style preferences, then search the live web to recommend 3 to 5 real, commercially available clothing items to purchase.
@@ -280,18 +431,18 @@ Identified Wardrobe Gaps:
 ${gapsSummary || 'General capsule replenishment'}
 
 Client Preferences:
-- Style: ${preferences?.gender === 'men' ? 'Menswear — recommend only menswear brands, cuts, and silhouettes' : preferences?.gender === 'non_binary' ? 'Gender-neutral / unisex — recommend unisex or gender-neutral pieces' : 'Womenswear — recommend only womenswear brands, cuts, and silhouettes (e.g. Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories)'}${preferences?.ageGroup ? `\n- Age Group: ${{ child: 'Child / Teen', '20s_30s': '20s–30s', '40s_50s': '40s–50s', '60s_plus': '60s+' }[preferences.ageGroup as string] || preferences.ageGroup} — style suggestions should suit this life stage` : ''}${preferences?.dressSize ? `\n- Clothing Size: UK ${preferences.dressSize} — only recommend items available in this size` : ''}${preferences?.shoeSize ? `\n- Shoe Size: UK ${preferences.shoeSize} — only recommend footwear available in this size` : ''}
-- Budget: ${preferences?.budgetPerItem === 'under_30' ? 'Under £30 per item — STRICTLY only recommend items under £30' : preferences?.budgetPerItem === '30_to_60' ? '£30–£60 per item — STRICTLY only recommend items in this price range' : preferences?.budgetPerItem === 'over_120' ? '£120+ per item — premium and luxury items welcome' : '£60–£120 per item — mid-market to premium'}${preferences?.skinTone ? `\n- Skin Tone: ${preferences.skinTone} — suggest colours and tones that complement this complexion` : ''}${preferences?.hairColor ? `\n- Hair Colour: ${preferences.hairColor} — consider colour harmony with outfit and hair` : ''}
-- Warmth Lean: ${preferences?.warmthLean || 'balanced'}
+- Style: ${genderLabel[safeGender]}${safeAgeGroup ? `\n- Age Group: ${ageGroupLabel[safeAgeGroup]} — style suggestions should suit this life stage` : ''}${safeDressSize ? `\n- Clothing Size: UK ${safeDressSize} — only recommend items available in this size` : ''}${safeShoeSize ? `\n- Shoe Size: UK ${safeShoeSize} — only recommend footwear available in this size` : ''}
+- Budget: ${budgetLabel[safeBudget]}${safeSkinTone ? `\n- Skin Tone: ${safeSkinTone} — suggest colours and tones that complement this complexion` : ''}${safeHairColor ? `\n- Hair Colour: ${safeHairColor} — consider colour harmony with outfit and hair` : ''}
+- Warmth Lean: ${safeWarmthLean}
 - Commute Walking Priority: ${preferences?.commuteComfortPriority ? 'Favors comfortable transit footwear' : 'Standard'}
-- Rain Tolerance: ${preferences?.rainToleranceThreshold ?? 30}% threshold
-- Favorite Colors: ${preferences?.favoriteColors?.join(', ') || 'Navy, Charcoal, Neutral'}
-- Disliked Materials: ${preferences?.dislikedMaterials?.join(', ') || 'None'}
+- Rain Tolerance: ${typeof preferences?.rainToleranceThreshold === 'number' ? Math.max(0, Math.min(100, preferences.rainToleranceThreshold)) : 30}% threshold
+- Favorite Colors: ${safeFavColors.join(', ') || 'Navy, Charcoal, Neutral'}
+- Disliked Materials: ${safeDislikedMaterials.join(', ') || 'None'}
 
-${userQuery ? `Client Specific Shopping Request: "${userQuery}"` : 'Client Objective: Recommend items that resolve their highest priority wardrobe gaps and prepare them for their upcoming calendar commitments and London weather.'}
+${safeUserQuery ? `Client Specific Shopping Request: "${safeUserQuery}"` : 'Client Objective: Recommend items that resolve their highest priority wardrobe gaps and prepare them for their upcoming calendar commitments and London weather.'}
 
 Search Grounding Instructions:
-${preferences?.preferredShops?.length > 0 ? `PRIORITY RETAILERS (always search these first): ${preferences.preferredShops.join(', ')}\n` : ''}Use Google Search to find authentic, real garment models currently available from ${preferences?.preferredShops?.length > 0 ? `the client's preferred retailers (${preferences.preferredShops.join(', ')}) and other ` : ''}reputable UK/international fashion ${preferences?.gender === 'men' ? 'menswear ' : preferences?.gender === 'non_binary' ? 'gender-neutral ' : 'womenswear '}brands and retailers (such as ${preferences?.gender === 'men' ? "Reiss, COS, Uniqlo, Charles Tyrwhitt, Paul Smith, Oliver Spencer, Church's, Grenson, John Lewis, Selfridges, Mr Porter" : preferences?.gender === 'non_binary' ? "COS, Arket, Uniqlo, & Other Stories, Toteme, Weekday, John Lewis, ASOS" : "Reiss, ME+EM, Cos, Arket, Jigsaw, Sezane, & Other Stories, John Lewis, Selfridges, Whistles, Phase Eight, L.K.Bennett"}).
+${safeShops.length > 0 ? `PRIORITY RETAILERS (always search these first): ${safeShops.join(', ')}\n` : ''}Use Google Search to find authentic, real garment models currently available from ${safeShops.length > 0 ? `the client's preferred retailers (${safeShops.join(', ')}) and other ` : ''}reputable UK/international fashion ${safeGender === 'men' ? 'menswear ' : safeGender === 'non_binary' ? 'gender-neutral ' : 'womenswear '}brands and retailers (such as ${retailersBySex[safeGender]}).
 
 CRITICAL OUTPUT FORMAT:
 You MUST respond with a valid JSON array of recommended items inside a \`\`\`json markdown block. Do not include extra conversational text outside the JSON code block.
@@ -349,7 +500,7 @@ Each item in the array must have the following schema:
     // Surface Gemini failure to caller instead of silently serving fallback items
     if (!response && geminiError) {
       return res.status(502).json({
-        error: `AI shopping service unavailable: ${geminiError}`,
+        error: 'AI shopping service unavailable. Please try again.',
       });
     }
 
@@ -394,40 +545,48 @@ Each item in the array must have the following schema:
       });
     }
 
-    // Ensure IDs, valid categories, and attach grounding if available
+    // Validate and normalise AI response fields before returning to client (H4)
+    const VALID_CATEGORIES = new Set(['tops', 'bottoms', 'outerwear', 'footwear', 'accessories']);
+    const VALID_WEATHER_TAGS = new Set(['rain_friendly', 'cold', 'sunny', 'windy', 'breathable', 'all_weather']);
+
+    function safeHttpsUrl(raw: unknown, fallback: string): string {
+      if (typeof raw !== 'string') return fallback;
+      try {
+        const u = new URL(raw);
+        if (u.protocol === 'https:' || u.protocol === 'http:') return raw;
+      } catch {}
+      return fallback;
+    }
+
     if (Array.isArray(recommendations) && recommendations.length > 0) {
       recommendations = recommendations.map((item, idx) => {
         const matchingSource = webSources[idx] || webSources[0];
-        const brandPlusTitle = `${item.brand || ''} ${item.title || ''}`.trim();
-        const searchUrl = item.searchQueryUrl?.startsWith('http')
-          ? item.searchQueryUrl
-          : `https://www.google.com/search?q=${encodeURIComponent(brandPlusTitle + ' buy UK')}&tbm=shop`;
+        const brandPlusTitle = `${String(item.brand || '')} ${String(item.title || '')}`.trim();
+        const fallbackSearch = `https://www.google.com/search?q=${encodeURIComponent(brandPlusTitle + ' buy UK')}&tbm=shop`;
+        const searchUrl  = safeHttpsUrl(item.searchQueryUrl, fallbackSearch);
+        const sourceUrl  = safeHttpsUrl(matchingSource?.url, searchUrl);
 
         return {
-          id: item.id || `rec-${Date.now()}-${idx}`,
-          title: item.title || 'Curated Essential',
-          brand: item.brand || 'London Heritage',
-          category: ['tops', 'bottoms', 'outerwear', 'footwear', 'accessories'].includes(item.category)
-            ? item.category
-            : 'outerwear',
-          subcategory: item.subcategory || 'garment',
-          formality: ['casual', 'smart_casual', 'business_casual', 'business_formal', 'formal'].includes(item.formality)
-            ? item.formality
-            : 'smart_casual',
-          warmth: typeof item.warmth === 'number' ? Math.max(1, Math.min(5, item.warmth)) : 3,
-          weatherTags: Array.isArray(item.weatherTags) && item.weatherTags.length > 0
-            ? item.weatherTags
+          id: String(item.id || `rec-${Date.now()}-${idx}`).slice(0, 50),
+          title: String(item.title || 'Curated Essential').slice(0, 200),
+          brand: String(item.brand || 'London Heritage').slice(0, 100),
+          category: VALID_CATEGORIES.has(item.category) ? item.category : 'outerwear',
+          subcategory: String(item.subcategory || 'garment').slice(0, 80),
+          formality: VALID_FORMALITIES.has(item.formality) ? item.formality : 'smart_casual',
+          warmth: typeof item.warmth === 'number' ? Math.max(1, Math.min(5, Math.round(item.warmth))) : 3,
+          weatherTags: Array.isArray(item.weatherTags)
+            ? item.weatherTags.filter((t: any) => VALID_WEATHER_TAGS.has(t))
             : ['all_weather'],
-          color: item.color || 'Navy',
-          colorHex: item.colorHex || '#1a2b4c',
-          material: item.material || 'Premium Natural Fiber',
-          priceEstimate: item.priceEstimate || '£180',
-          retailer: item.retailer || 'UK Flagship',
-          reason: item.reason || 'Curated specifically to satisfy your upcoming schedule and wardrobe balance.',
+          color: String(item.color || 'Navy').slice(0, 50),
+          colorHex: /^#[0-9a-fA-F]{3,6}$/.test(item.colorHex) ? item.colorHex : '#1a2b4c',
+          material: String(item.material || 'Premium Natural Fiber').slice(0, 150),
+          priceEstimate: String(item.priceEstimate || '£180').slice(0, 30),
+          retailer: String(item.retailer || 'UK Flagship').slice(0, 100),
+          reason: String(item.reason || 'Curated specifically to satisfy your upcoming schedule.').slice(0, 1000),
           searchQueryUrl: searchUrl,
-          sourceUrl: matchingSource?.url || searchUrl,
-          sourceTitle: matchingSource?.title || `${item.brand || 'Retailer'} Official`,
-          meetingFit: item.meetingFit || meetings[0]?.title || 'Upcoming business meetings',
+          sourceUrl,
+          sourceTitle: String(matchingSource?.title || `${item.brand || 'Retailer'} Official`).slice(0, 200),
+          meetingFit: String(item.meetingFit || meetings[0]?.title || 'Upcoming business meetings').slice(0, 200),
         };
       });
     }
@@ -459,7 +618,7 @@ Each item in the array must have the following schema:
   } catch (err: any) {
     console.error('Personal shopper error:', err);
     return res.status(500).json({
-      error: err.message || 'Failed to generate shopping recommendations.',
+      error: 'Failed to generate shopping recommendations.',
     });
   }
 });
@@ -471,14 +630,25 @@ Each item in the array must have the following schema:
 // 2. Calls Gemini Vision to extract structured wardrobe metadata
 // 3. Calls Gemini image generation to produce a clean retail-style photo
 // 4. Uploads the generated image to S3 and returns both
-app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, async (req, res) => {
+app.post('/api/wardrobe/analyze-image', verifyFirebaseToken, aiLimiter, async (req, res) => {
   try {
     const { imageUrl, gender } = req.body;
     if (!imageUrl) return res.status(400).json({ error: 'imageUrl required' });
-    const genderContext = gender === 'men' ? 'menswear' : gender === 'non_binary' ? 'gender-neutral/unisex' : 'womenswear';
+
+    // Validate URL before server-side fetch to prevent SSRF (H1)
+    let validatedImageUrl: URL;
+    try {
+      validatedImageUrl = validateFetchUrl(imageUrl);
+    } catch {
+      return res.status(400).json({ error: 'Invalid or disallowed imageUrl' });
+    }
+
+    const VALID_GENDERS_IMG = new Set(['women', 'men', 'non_binary']);
+    const safeGenderImg = VALID_GENDERS_IMG.has(gender) ? gender : 'women';
+    const genderContext = safeGenderImg === 'men' ? 'menswear' : safeGenderImg === 'non_binary' ? 'gender-neutral/unisex' : 'womenswear';
 
     // Fetch uploaded image as base64 for Gemini inline data
-    const imgRes = await fetch(imageUrl);
+    const imgRes = await fetch(validatedImageUrl.toString());
     if (!imgRes.ok) return res.status(502).json({ error: 'Could not fetch image for analysis' });
     const buffer = Buffer.from(await imgRes.arrayBuffer());
     const base64 = buffer.toString('base64');
@@ -572,7 +742,7 @@ Style: luxury retail catalogue. Sharp focus, accurate colours, natural fabric te
     return res.json({ metadata, cleanImageUrl });
   } catch (err: any) {
     console.error('Image analysis error:', err);
-    return res.status(500).json({ error: err.message || 'Analysis failed' });
+    return res.status(500).json({ error: 'Image analysis failed.' });
   }
 });
 
